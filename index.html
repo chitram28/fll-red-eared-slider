@@ -491,14 +491,24 @@ function beep() {
 function showVerdict(entry) {
   const v = $('verdict'), pct = Math.round(entry.confidence);
   v.className = 'verdict' + (entry.species === RES ? ' alarm' : entry.species === OTHER ? ' turtle' : '');
-  const lines = {[RES]: 'Invasive turtle! Alert sent to the logbook.', [OTHER]: 'A turtle, but not a red-eared slider.', [NONE]: 'No turtle in this picture.', [UNSURE]: 'The brain is not sure enough to decide.'};
+  const lines = {[RES]: 'Invasive turtle! Saved in the logbook.', [OTHER]: 'A turtle, but not a red-eared slider.', [NONE]: 'No turtle in this picture.', [UNSURE]: 'The brain is not sure enough to decide.'};
   v.innerHTML = '<b>' + esc(entry.species) + '</b><span>Photo ' + photoCount + ', ' + esc(entry.time) + '. ' + esc(lines[entry.species]) + '</span>' +
     '<div class="bar" title="How sure"><i style="width:' + pct + '%"></i></div><span class="note" style="color:inherit">' + pct + '% sure' + (entry.label ? ' (group: ' + esc(entry.label) + ')' : '') + '</span>' +
     (entry.why ? '<span class="note" style="color:inherit;display:block">Why: ' + esc(entry.why) + '</span>' : '');
 }
+// Say plainly what happened with the alert email, so nobody waits for one that was never sent.
+function showEmailNote(email) {
+  let t;
+  if (!settings.email) t = 'No alert email: add an alert email address in Settings.';
+  else if (!settings.sheetUrl) t = 'No alert email: the Google Sheet helper is not set up yet (Team guide, part B). The phone cannot send email by itself.';
+  else if (!email) t = 'Alert email skipped: one was sent less than ' + settings.emailGap + ' minutes ago.';
+  else t = 'Alert email passed to the Google Sheet helper for ' + email + '. If none arrives, check the helper\'s allowed list, team code and daily limit.';
+  const n = document.createElement('span'); n.className = 'note'; n.style.cssText = 'color:inherit;display:block;font-weight:600'; n.textContent = t;
+  $('verdict').appendChild(n);
+}
 // Should this sighting send an email? Only for sliders, and not more often than the gap allows.
 function emailFor(entry) {
-  if (entry.species !== RES || !settings.email) return '';
+  if (entry.species !== RES || !settings.email || !settings.sheetUrl) return '';
   if (Date.now() - lastEmailAt < settings.emailGap * 60000) return '';
   lastEmailAt = Date.now();
   return settings.email;
@@ -584,6 +594,7 @@ async function checkPicture(src) {
     logbook.push(entry); saveLogbook(); showVerdict(entry); drawHistory();
     if (r.species === RES) beep();
     const email = emailFor(entry);
+    if (r.species === RES) showEmailNote(email);
     await sendToSheet(entry, email ? {email, photo: smallJpeg(src, 640, 0.7).split(',')[1]} : {});
   } catch (e) {
     $('verdict').className = 'verdict'; $('verdict').innerHTML = '<b>Brain problem</b><span>' + esc(e.message || e) + '</span>'; setBrainNote('');
