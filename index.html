@@ -511,7 +511,15 @@ let logbook = [];
 try { logbook = JSON.parse(localStorage.getItem('spotterLog') || '[]'); } catch (e) {}
 function saveLogbook() {
   try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); }
-  catch (e) { logbook.forEach((x, i) => { if (i < logbook.length - 50) delete x.thumb; }); try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); } catch (e2) {} }
+  catch (e) {
+    // Phone storage is full. Drop the oldest thumbnails of photos with no turtle first, then the oldest of all.
+    const turtle = x => x.species === RES || x.species === OTHER;
+    let plain = logbook.filter(x => x.thumb && !turtle(x));
+    plain.slice(0, Math.max(0, plain.length - 100)).forEach(x => delete x.thumb);
+    try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); return; } catch (e2) {}
+    logbook.forEach((x, i) => { if (i < logbook.length - 50) delete x.thumb; });
+    try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); } catch (e3) {}
+  }
 }
 async function sendToSheet(entry, extra) {
   if (!settings.sheetUrl) return;
@@ -570,7 +578,8 @@ async function checkPicture(src) {
       lat: spot ? spot.lat : '', lon: spot ? spot.lon : '', species: r.species, confidence: Math.round(r.sure * 100),
       brain: settings.brain === 'ours' ? 'Our trained brain' : 'Starter brain', label: r.label || '', why: r.why || ''
     };
-    if (r.species === RES || r.species === OTHER) entry.thumb = smallJpeg(src, 200, 0.65);
+    // Every photo gets a thumbnail. Turtle photos get a bigger, sharper one.
+    entry.thumb = (r.species === RES || r.species === OTHER) ? smallJpeg(src, 200, 0.65) : smallJpeg(src, 96, 0.5);
     if (settings.sheetUrl) entry.sent = false;
     logbook.push(entry); saveLogbook(); showVerdict(entry); drawHistory();
     if (r.species === RES) beep();
