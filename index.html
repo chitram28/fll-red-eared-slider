@@ -44,7 +44,14 @@ label.b input{position:absolute;opacity:0;width:1px;height:1px}
 .verdict.alarm{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1s 3}
 .verdict.turtle{border-color:var(--ok)}
 @keyframes pulse{50%{transform:scale(1.02)}}
-@media(prefers-reduced-motion:reduce){.verdict.alarm{animation:none}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:3}
+.flash.on{animation:flash .6s ease-out}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+.snap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:4;background:#000c;color:#fff;border:3px solid #fff;border-radius:16px;padding:14px 22px;font:700 clamp(24px,7vw,40px)/1.1 Lexend,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
+.snap small{display:block;font:600 16px Inter,sans-serif;margin-top:4px;opacity:.9}
+.eyecount{position:absolute;right:10px;bottom:10px;z-index:2;background:#000b;color:#fff;border-radius:12px;padding:6px 12px;font:700 20px Lexend,sans-serif;pointer-events:none}
+.eye.snapped{outline:6px solid #fff;outline-offset:-6px}
+@media(prefers-reduced-motion:reduce){.verdict.alarm{animation:none}.flash.on{animation:none;opacity:0}}
 .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:currentColor}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
 .stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -95,6 +102,9 @@ dialog::backdrop{background:#0008}
       <div class="eye" id="eye">
         <video id="video" playsinline muted hidden></video>
         <img id="still" alt="Last photo checked" hidden>
+        <div class="flash" id="flash"></div>
+        <div class="snap" id="snap" role="status" aria-live="polite" hidden></div>
+        <div class="eyecount" id="eyeCount" hidden></div>
         <p class="hint" id="eyeHint">Press <b>Start robot</b> to use the live camera, or <b>Take a test photo</b> or <b>Pick a saved photo</b> to check one picture.</p>
       </div>
       <div class="row">
@@ -503,6 +513,29 @@ async function sendToSheet(entry, extra) {
 // No signal at the pond? Rows wait here and go when the signal comes back.
 function sendWaitingRows() { logbook.filter(x => x.sent === false).slice(-20).forEach(x => sendToSheet(x, {})); }
 
+/* ---------- Photo cue: a flash, a click and a big banner, so everyone sees each photo ---------- */
+let snapTimer = null;
+function click() {
+  if (!settings.sound || !sound) return;
+  try {
+    const len = 0.08, buf = sound.createBuffer(1, Math.floor(sound.sampleRate * len), sound.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+    const n = sound.createBufferSource(), g = sound.createGain();
+    n.buffer = buf; g.gain.value = 0.6; n.connect(g); g.connect(sound.destination); n.start();
+  } catch (e) {}
+}
+function photoCue(n) {
+  const f = $('flash'), eye = $('eye'), b = $('snap');
+  f.classList.remove('on'); void f.offsetWidth; f.classList.add('on');
+  eye.classList.add('snapped');
+  b.innerHTML = 'Photo ' + n + ' taken<small>' + esc(new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'})) + '</small>';
+  b.hidden = false;
+  click();
+  try { navigator.vibrate && navigator.vibrate(80); } catch (e) {}
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(() => { b.hidden = true; eye.classList.remove('snapped'); }, 2000);
+}
+
 /* ---------- One check: picture in, answer out ---------- */
 let busy = false, waiting = null, photoCount = 0;
 function showChecking(text) {
@@ -514,6 +547,7 @@ async function checkPicture(src) {
   if (busy) { waiting = src; showChecking('Your new photo is next in line.'); return; }
   busy = true;
   photoCount++;
+  photoCue(photoCount);
   showChecking(!starterBrain && settings.brain !== 'ours' ? 'Loading the starter brain the first time. This can take a minute.' : 'Looking at photo ' + photoCount + '.');
   try {
     const pic = square224(src);
@@ -574,13 +608,18 @@ async function startRobot() {
   const tick = () => { nextAt = Date.now() + settings.secs * 1000; sendWaitingRows(); checkPicture($('video')); };
   tick();
   timer = setInterval(tick, settings.secs * 1000);
-  countdown = setInterval(() => { $('sNext').textContent = 'in ' + Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) + ' seconds'; }, 500);
+  $('eyeCount').hidden = false;
+  countdown = setInterval(() => {
+    const left = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
+    $('sNext').textContent = 'in ' + left + ' seconds';
+    $('eyeCount').textContent = 'Next photo in ' + left;
+  }, 500);
 }
 function stopRobot() {
   clearInterval(timer); clearInterval(countdown); closeEyes();
   if (locWatch !== null) navigator.geolocation.clearWatch(locWatch);
   try { wake && wake.release(); } catch (e) {}
-  $('startBtn').hidden = false; $('stopBtn').hidden = true; $('sNext').textContent = 'Robot not running';
+  $('startBtn').hidden = false; $('stopBtn').hidden = true; $('sNext').textContent = 'Robot not running'; $('eyeCount').hidden = true;
 }
 
 /* ---------- Buttons and tabs ---------- */
