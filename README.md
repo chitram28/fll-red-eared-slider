@@ -1,7 +1,7 @@
-# Turtle Spotter
+# fll-red-eared-slider
+An app to periodically take pictures, process them, find the presence of red eared sliders, and send an email to sariga.danisa@gmail.com if a red eared slider was found.
 
-Our FIRST LEGO League innovation project: a phone rides on our robot, takes a photo every 30 seconds,
-checks it for invasive red-eared slider turtles, raises an alarm, and logs every result with time and place.
+## What's in this folder
 
 - `index.html` - the app (Eyes, Brain, Alarm, Logbook, History). Open the Team guide tab for how it works.
 - `starter-brain/` - a ready-made image model (MobileNet) used as our first try.
