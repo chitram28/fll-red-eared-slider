@@ -60,7 +60,16 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--soft);font-weight:600}
 td.res{color:var(--red);font-weight:700}
-td img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+td img{width:84px;height:84px;object-fit:cover;border-radius:8px;cursor:zoom-in}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin:0 0 16px}
+.gallery button{all:unset;cursor:zoom-in;background:var(--card);border:2px solid var(--ok);border-radius:12px;overflow:hidden;display:grid}
+.gallery button.res{border-color:var(--red)}
+.gallery button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.gallery span{padding:6px 8px;font-size:13px;line-height:1.3}
+.gallery span b{display:block;font-size:14px}
+.gallery button.res span b{color:var(--red)}
+dialog.big{max-width:min(92vw,520px)}dialog.big img{width:100%;border-radius:10px;display:block}
 form.set{display:grid;gap:14px;max-width:640px}
 form.set label{display:grid;gap:4px;font-weight:600}
 form.set small{font-weight:400;color:var(--soft)}
@@ -142,6 +151,8 @@ dialog::backdrop{background:#0008}
     <button class="b" id="clearLog">Clear history</button>
   </div>
   <p class="note" id="copyNote"></p>
+  <h3 id="galleryHead" hidden>Turtle photos</h3>
+  <div class="gallery" id="gallery"></div>
   <table class="stack">
     <thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Species</th><th>How sure</th><th>Photo</th></tr></thead>
     <tbody id="histBody"></tbody>
@@ -321,6 +332,7 @@ function doPost(e) {
 </section>
 </main>
 
+<dialog id="bigPic" class="big"><img id="bigImg" alt=""><p id="bigText"></p><div class="row"><button class="b" id="bigClose">Close</button></div></dialog>
 <dialog id="ask"><p id="askText"></p><div class="row"><button class="b stop" id="askYes">Yes, clear it</button><button class="b" id="askNo">Keep it</button></div></dialog>
 
 <script src="tf.min.js"></script>
@@ -558,7 +570,7 @@ async function checkPicture(src) {
       lat: spot ? spot.lat : '', lon: spot ? spot.lon : '', species: r.species, confidence: Math.round(r.sure * 100),
       brain: settings.brain === 'ours' ? 'Our trained brain' : 'Starter brain', label: r.label || '', why: r.why || ''
     };
-    if (r.species === RES || r.species === OTHER) entry.thumb = smallJpeg(src, 120, 0.6);
+    if (r.species === RES || r.species === OTHER) entry.thumb = smallJpeg(src, 200, 0.65);
     if (settings.sheetUrl) entry.sent = false;
     logbook.push(entry); saveLogbook(); showVerdict(entry); drawHistory();
     if (r.species === RES) beep();
@@ -584,9 +596,20 @@ function drawHistory() {
   $('histEmpty').hidden = rows.length > 0;
   $('histBody').innerHTML = rows.map(x => {
     const place = x.lat !== '' ? '<a href="https://www.google.com/maps?q=' + encodeURIComponent(x.lat + ',' + x.lon) + '" target="_blank" rel="noopener">' + esc(x.lat + ', ' + x.lon) + '</a>' : 'Unknown';
-    const pic = x.thumb && x.thumb.startsWith('data:image/jpeg') ? '<img alt="" src="' + esc(x.thumb) + '">' : '';
-    return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.time) + '</td><td>' + place + '</td><td' + (x.species === RES ? ' class="res"' : '') + '>' + esc(x.species) + '</td><td>' + esc(x.confidence) + '%</td><td>' + pic + '</td></tr>';
+    const pic = hasThumb(x) ? '<img alt="' + esc(x.species) + ' photo" src="' + esc(x.thumb) + '" data-i="' + logbook.indexOf(x) + '">' : '';
+    return '<tr><td data-l="Date">' + esc(x.date) + '</td><td data-l="Time">' + esc(x.time) + '</td><td data-l="Location">' + place + '</td><td data-l="Species"' + (x.species === RES ? ' class="res"' : '') + '>' + esc(x.species) + '</td><td data-l="How sure">' + esc(x.confidence) + '%</td><td data-l="Photo">' + pic + '</td></tr>';
   }).join('');
+  // Thumbnails of the turtles only. Pictures with no turtle get no thumbnail.
+  const turtles = logbook.filter(x => (x.species === RES || x.species === OTHER) && hasThumb(x)).slice().reverse().slice(0, 60);
+  $('galleryHead').hidden = turtles.length === 0;
+  $('gallery').innerHTML = turtles.map(x => '<button type="button" data-i="' + logbook.indexOf(x) + '"' + (x.species === RES ? ' class="res"' : '') + '><img alt="' + esc(x.species) + ' photo" src="' + esc(x.thumb) + '"><span><b>' + esc(x.species) + '</b>' + esc(x.date + ' ' + x.time) + '</span></button>').join('');
+}
+function hasThumb(x) { return typeof x.thumb === 'string' && x.thumb.startsWith('data:image/jpeg'); }
+function showBig(i) {
+  const x = logbook[i]; if (!x || !hasThumb(x)) return;
+  $('bigImg').src = x.thumb; $('bigImg').alt = x.species + ' photo';
+  $('bigText').textContent = x.species + ', ' + x.date + ' ' + x.time + ', ' + x.confidence + '% sure' + (x.lat !== '' ? ', at ' + x.lat + ', ' + x.lon : '');
+  $('bigPic').showModal();
 }
 function logbookAsText() {
   const head = ['Date', 'Time', 'Latitude', 'Longitude', 'Species', 'Confidence %', 'Brain'];
@@ -642,6 +665,8 @@ function usePhoto(e) {
 }
 ['photoIn', 'pickIn'].forEach(id => { $(id).addEventListener('click', wakeSound); $(id).addEventListener('change', usePhoto); });
 $('onlyTurtles').addEventListener('change', drawHistory);
+['gallery', 'histBody'].forEach(id => $(id).addEventListener('click', e => { const t = e.target.closest('[data-i]'); if (t) showBig(+t.dataset.i); }));
+$('bigClose').addEventListener('click', () => $('bigPic').close());
 $('copyCsv').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(logbookAsText()); $('copyNote').textContent = 'Copied. Paste it into a spreadsheet.'; }
   catch (e) { $('copyNote').textContent = 'This browser would not copy. Use the Google Sheet log instead.'; }
