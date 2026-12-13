@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turtle Spotter</title>
+<meta name="claude:search" content="A phone web page for a robot that looks for invasive red-eared slider turtles. It takes a photo on a timer or from an uploaded picture, decides whether it shows a red-eared slider, another turtle or no turtle, sounds an alarm, logs each result with time and location, and shows a history table. It includes a team guide for a FIRST LEGO League innovation project, like a wildlife camera trap app.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f6f3ea,#0b1c1d);--card:light-dark(#ffffff,#132a2b);--ink:light-dark(#10201f,#e9f1ee);--soft:light-dark(#4d5d5b,#a9bcb8);
+--pond:light-dark(#0f4c4a,#0f4c4a);--pondInk:#eaf6f2;--red:#d6262f;--line:light-dark(#d9d3c4,#24413f);--ok:light-dark(#1d6b45,#6fd3a0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.1;margin:0 0 .4em}
+h1{font-size:clamp(28px,6vw,44px)}h2{font-size:24px;margin-top:1.4em}h3{font-size:18px;margin-top:1.2em}
+a{color:inherit}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+header{background:var(--pond);color:var(--pondInk);padding:18px 16px 0}
+header p{margin:.2em 0 14px;opacity:.85;max-width:60ch}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:var(--pondInk);border:0;border-radius:10px 10px 0 0;padding:12px 16px;font:600 16px Inter,sans-serif;min-height:44px;cursor:pointer}
+nav button[aria-selected=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:16px}
+section[hidden]{display:none}
+.grid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.eye{position:relative;background:#06100f;border-radius:14px;aspect-ratio:4/3;overflow:hidden;display:grid;place-items:center;color:#cfe3de;text-align:center}
+.eye video,.eye img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.eye .hint{padding:20px;max-width:34ch}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+button.b,label.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:10px 18px;border-radius:12px;border:2px solid var(--pond);background:var(--card);color:var(--ink);font:600 16px Inter,sans-serif;cursor:pointer}
+button.go{background:var(--pond);color:var(--pondInk)}
+button.stop{background:var(--red);border-color:var(--red);color:#fff}
+button:focus-visible,label.b:focus-within,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+label.b input{position:absolute;opacity:0;width:1px;height:1px}
+.status{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:15px;margin:0}
+.status dt{color:var(--soft)}.status dd{margin:0}
+.verdict{border-radius:14px;padding:16px;margin-bottom:16px;background:var(--card);border:2px solid var(--line)}
+.verdict b{font:700 26px Lexend,sans-serif;display:block}
+.verdict.alarm{background:var(--red);border-color:var(--red);color:#fff;animation:pulse 1s 3}
+.verdict.turtle{border-color:var(--ok)}
+@keyframes pulse{50%{transform:scale(1.02)}}
+@media(prefers-reduced-motion:reduce){.verdict.alarm{animation:none}}
+.bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:currentColor}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stats b{font:700 30px Lexend,sans-serif;display:block}.stats .r b{color:var(--red)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--soft);font-weight:600}
+td.res{color:var(--red);font-weight:700}
+td img{width:56px;height:56px;object-fit:cover;border-radius:8px}
+form.set{display:grid;gap:14px;max-width:640px}
+form.set label{display:grid;gap:4px;font-weight:600}
+form.set small{font-weight:400;color:var(--soft)}
+input,select{font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px;width:100%}
+input[type=checkbox]{width:24px;min-height:24px}
+.check{display:flex!important;align-items:center;gap:10px}
+.note{color:var(--soft);font-size:14px}
+.guide{max-width:760px}
+.guide li{margin:.3em 0}
+.parts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.parts div{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--pond);border-radius:10px;padding:10px 12px}
+.parts b{display:block;font-family:Lexend,sans-serif}
+.cmp{display:grid;gap:8px}
+.cmp div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.cmp .pick{border:2px solid var(--pond)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px}
+dialog{border:0;border-radius:14px;padding:20px;max-width:360px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>Turtle Spotter</h1>
+  <p>Our robot's eyes and brain. It looks for invasive red-eared sliders, raises the alarm, and keeps a logbook.</p>
+  <nav role="tablist">
+    <button role="tab" data-tab="spot" aria-selected="true">Spotter</button>
+    <button role="tab" data-tab="hist" aria-selected="false">History</button>
+    <button role="tab" data-tab="set" aria-selected="false">Settings</button>
+    <button role="tab" data-tab="guide" aria-selected="false">Team guide</button>
+  </nav>
+</header>
+<main>
+
+<section id="spot">
+  <div class="grid">
+    <div>
+      <div class="eye" id="eye">
+        <video id="video" playsinline muted hidden></video>
+        <img id="still" alt="Last photo checked" hidden>
+        <p class="hint" id="eyeHint">Press <b>Start robot</b> to use the live camera, or <b>Take a test photo</b> or <b>Pick a saved photo</b> to check one picture.</p>
+      </div>
+      <div class="row">
+        <button class="b go" id="startBtn">Start robot</button>
+        <button class="b stop" id="stopBtn" hidden>Stop robot</button>
+        <label class="b">Take a test photo<input type="file" id="photoIn" accept="image/*" capture="environment"></label>
+        <label class="b">Pick a saved photo<input type="file" id="pickIn" accept="image/*"></label>
+      </div>
+      <p class="note" id="eyeNote"></p>
+    </div>
+    <div>
+      <div class="verdict" id="verdict"><b>Nothing checked yet</b><span>Results show here.</span></div>
+      <div class="card">
+        <dl class="status">
+          <dt>Brain</dt><dd id="sBrain">Starter brain</dd>
+          <dt>Camera</dt><dd id="sCam">Off</dd>
+          <dt>Location</dt><dd id="sLoc">Not known yet</dd>
+          <dt>Next photo</dt><dd id="sNext">Robot not running</dd>
+          <dt>Google Sheet</dt><dd id="sSheet">Not set up</dd>
+        </dl>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="hist" hidden>
+  <div class="stats">
+    <div><b id="nAll">0</b>photos checked</div>
+    <div><b id="nTurtle">0</b>turtles</div>
+    <div class="r"><b id="nRes">0</b>red-eared sliders</div>
+  </div>
+  <div class="row" style="margin:0 0 12px">
+    <label class="check"><input type="checkbox" id="onlyTurtles"> Show only turtles</label>
+    <button class="b" id="copyCsv">Copy as spreadsheet text</button>
+    <button class="b" id="clearLog">Clear history</button>
+  </div>
+  <p class="note" id="copyNote"></p>
+  <table class="stack">
+    <thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Species</th><th>How sure</th><th>Photo</th></tr></thead>
+    <tbody id="histBody"></tbody>
+  </table>
+  <p class="note" id="histEmpty">No photos checked yet.</p>
+</section>
+
+<section id="set" hidden>
+  <form class="set" id="setForm">
+    <label>Seconds between photos <small>How often the robot takes a picture (10 to 300).</small>
+      <input type="number" id="secs" min="10" max="300" step="5"></label>
+    <label>Which brain <small>Starter brain is built in. Our trained brain is the one the team makes in Teachable Machine.</small>
+      <select id="brain"><option value="starter">Starter brain (built in)</option><option value="ours">Our trained brain (Teachable Machine)</option></select></label>
+    <label>Our brain's link <small>From Teachable Machine: Export model, Upload, then copy the shareable link.</small>
+      <input type="url" id="tmUrl" placeholder="https://teachablemachine.withgoogle.com/models/..."></label>
+    <label class="b" style="justify-self:start">Or load downloaded brain files<input type="file" id="tmFiles" multiple accept=".json,.bin"></label>
+    <p class="note" id="tmNote">Pick all three files together: model.json, metadata.json and weights.bin.</p>
+    <label>How sure before we believe it (%) <small>The brain must be at least this sure. Higher means fewer false alarms.</small>
+      <input type="number" id="sure" min="30" max="99"></label>
+    <label class="check"><input type="checkbox" id="sound"> Play alarm sound</label>
+    <label>Alert email address <small>Where the "red-eared slider spotted" email goes. Also add it to the helper code's allowed list.</small>
+      <input type="email" id="email" placeholder="name@example.com"></label>
+    <label>Minutes between alert emails <small>So one turtle sitting still doesn't send an email every photo.</small>
+      <input type="number" id="emailGap" min="5" max="240"></label>
+    <label>Google Sheet helper link <small>The web app link from the helper code (see Team guide). Leave empty to keep the log only on this phone.</small>
+      <input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec"></label>
+    <label>Team code <small>The secret word from the helper code. Without it the sheet ignores the phone.</small>
+      <input type="text" id="code" autocomplete="off"></label>
+    <div class="row"><button class="b go" type="submit">Save settings</button></div>
+    <p class="note" id="setNote"></p>
+  </form>
+</section>
+
+<section id="guide" class="guide" hidden>
+  <h2 style="margin-top:0">How our Turtle Spotter works</h2>
+  <p>A phone rides on our robot. Every 30 seconds it takes a photo, asks its brain "is there a turtle, and is it a red-eared slider?", and writes down the answer with the time and place. If it finds a red-eared slider, it beeps, shows a red alarm, and emails the location so a grown-up or a wildlife worker can come check. The robot only reports. People decide what to do with the turtle.</p>
+  <div class="parts">
+    <div><b>1. Eyes</b>The phone camera takes a picture on a timer.</div>
+    <div><b>2. Brain</b>A small AI model looks at the picture and guesses what is in it.</div>
+    <div><b>3. Alarm</b>Red screen, beep and an email with a map link.</div>
+    <div><b>4. Logbook</b>Every result goes into a list and a Google Sheet.</div>
+    <div><b>5. History</b>A table of date, time, place and species.</div>
+  </div>
+  <p>In the code, each part has its own labeled section, so each teammate can explain one part.</p>
+
+  <h3>How the brain decides</h3>
+  <p><b>Starter brain (our first try).</b> It uses a ready-made AI model that knows 1,000 everyday things, including several kinds of turtle. If it thinks "turtle", we add our own rule: look for bright red pixels, like the red stripe behind a slider's eye. It is easy to fool. A red flower next to a pond turtle can set it off. That is why we train our own brain.</p>
+  <p><b>Our trained brain (Teachable Machine).</b> We teach it ourselves with example photos in three groups:</p>
+  <ol>
+    <li><b>Red-eared slider</b>: many photos, different angles, wet and dry, near and far.</li>
+    <li><b>Other turtle</b>: especially the native western pond turtle, which we want to protect, not report.</li>
+    <li><b>No turtle</b>: water, rocks, logs, ducks, plants, our own pond pictures.</li>
+  </ol>
+  <p>Name the groups exactly like that. The page treats a group with "slider" in its name as the invasive one, and a group with "turtle" in its name as another turtle. Aim for at least 50 photos per group. Keep some photos aside that the brain never saw, and test it on those.</p>
+
+  <h3>Why we picked a brain we train ourselves</h3>
+  <div class="cmp">
+    <div class="pick"><b>Teachable Machine (our pick)</b><span>Free, runs on the phone even without internet at the pond, needs no secret password, and it is our own work. It can learn the difference between a slider and a native pond turtle if we give it good photos.</span></div>
+    <div><b>Picture-tagging websites</b><span>Services like Google Cloud Vision say "turtle" but usually not which kind. They need a billing account and a secret key, and they need internet.</span></div>
+    <div><b>Chatbot AI that looks at photos</b><span>Very good at naming species without training, but it costs money per photo, needs internet and a secret key kept on a server, and the judges would see someone else's brain, not ours.</span></div>
+  </div>
+
+  <h3>Test it and make it better</h3>
+  <p>Keep a test table: for each brain version, count how many test photos it got right, how many false alarms, and how many sliders it missed. Change one thing at a time (more photos, better lighting, a higher "how sure" number) and test again. This is your iterate story for the judges.</p>
+  <ol>
+    <li>Version 1: starter brain plus red-pixel rule.</li>
+    <li>Version 2: our first Teachable Machine brain.</li>
+    <li>Version 3 and up: what you changed after feedback from experts, teachers and other teams.</li>
+  </ol>
+
+  <h3>What the judges look for, and where this helps</h3>
+  <ul>
+    <li><b>Identify</b>: explain why red-eared sliders are a problem in California, using several sources (books, websites, an expert you interview).</li>
+    <li><b>Design</b>: show your plan and who built which part: eyes, brain, alarm, logbook, history, robot body.</li>
+    <li><b>Create</b>: demo the robot, show the brain's three photo groups, and explain each part in detail.</li>
+    <li><b>Iterate</b>: show your test table and what you changed after sharing it with people.</li>
+    <li><b>Communicate</b>: tell the story clearly and with pride. Let every teammate speak.</li>
+  </ul>
+
+  <h3>Practice questions</h3>
+  <ul>
+    <li>How does the robot know it is a red-eared slider and not a native turtle?</li>
+    <li>What happens when it is wrong? How did you make it wrong less often?</li>
+    <li>Why does the robot only report, and not catch the turtle?</li>
+    <li>Who did you share it with, and what did you change because of them?</li>
+  </ul>
+
+  <h2>Grown-up setup</h2>
+  <h3>A. Train the brain</h3>
+  <ol>
+    <li>Open <a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener">Teachable Machine</a> and pick Image project, Standard image model.</li>
+    <li>Make the three groups above and add photos. Press Train.</li>
+    <li>Press Export model, choose Upload my model, and copy the shareable link.</li>
+    <li>Paste it in Settings under "Our brain's link" and choose "Our trained brain". On this preview page, use "Download my model" instead and load the three files.</li>
+  </ol>
+  <h3>B. Google Sheet log and alert email</h3>
+  <ol>
+    <li>Make a new Google Sheet. Open Extensions, then Apps Script.</li>
+    <li>Delete what is there and paste the helper code below. Put the alert address in the allowed list, and change the team code to a secret word only your team knows.</li>
+    <li>Press Deploy, New deployment, type Web app. Execute as: Me. Who has access: Anyone. Press Deploy and allow it when Google asks.</li>
+    <li>Copy the web app link (it ends in /exec) into Settings under "Google Sheet helper link", and type the same team code under "Team code".</li>
+  </ol>
+  <p class="note">The helper ignores anything without the team code. Even with it, it sends at most one alert email every 30 minutes and 5 a day, only to the allowed list, and writes at most 3,000 rows a day. Change those numbers at the top of the helper code. The phone also waits between emails (Settings).</p>
+  <div class="row" style="margin:0 0 8px"><button class="b" id="copyCode">Copy helper code</button><span class="note" id="codeNote"></span></div>
+  <pre id="helperCode">// TURTLE SPOTTER HELPER
+// This little program lives inside a Google Sheet.
+// The robot&#x27;s phone sends it each result. It writes a row in the sheet,
+// and when the robot sees a red-eared slider it sends an email with the place.
+
+// ---- Settings: change these ----
+const ALLOWED_EMAILS = [&#x27;your.email@example.com&#x27;]; // only these addresses can get alert emails
+const TEAM_CODE = &#x27;pick-a-secret-word&#x27;;            // the phone must send this word, or nothing happens
+const MINUTES_BETWEEN_EMAILS = 30;                 // at most one alert email every 30 minutes
+const MAX_EMAILS_PER_DAY = 5;                      // and never more than 5 a day
+const MAX_ROWS_PER_DAY = 3000;                     // a photo every 30 seconds for a whole day is about 2,880
+
+function doPost(e) {
+  const d = JSON.parse(e.postData.contents);
+
+  // 0. Wrong team code? Ignore it. This stops strangers who find the link.
+  if (d.code !== TEAM_CODE) return ContentService.createTextOutput(&#x27;wrong code&#x27;);
+
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const memory = PropertiesService.getScriptProperties();
+    const today = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), &#x27;yyyy-MM-dd&#x27;);
+    if (memory.getProperty(&#x27;day&#x27;) !== today) {
+      memory.setProperties({day: today, rowsToday: &#x27;0&#x27;, emailsToday: &#x27;0&#x27;});
+    }
+
+    // 1. Too many rows today? Stop writing until tomorrow.
+    const rowsToday = Number(memory.getProperty(&#x27;rowsToday&#x27;));
+    if (rowsToday &gt;= MAX_ROWS_PER_DAY) return ContentService.createTextOutput(&#x27;full for today&#x27;);
+    memory.setProperty(&#x27;rowsToday&#x27;, String(rowsToday + 1));
+
+    // 2. Find the &quot;Log&quot; tab, or make it the first time, and write one row.
+    const book = SpreadsheetApp.getActiveSpreadsheet();
+    const sheet = book.getSheetByName(&#x27;Log&#x27;) || book.insertSheet(&#x27;Log&#x27;);
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([&#x27;Date&#x27;, &#x27;Time&#x27;, &#x27;Latitude&#x27;, &#x27;Longitude&#x27;, &#x27;Species&#x27;, &#x27;Confidence %&#x27;, &#x27;Brain&#x27;, &#x27;Map&#x27;, &#x27;Email sent&#x27;]);
+    }
+    const map = d.lat ? &#x27;https://www.google.com/maps?q=&#x27; + d.lat + &#x27;,&#x27; + d.lon : &#x27;&#x27;;
+
+    // 3. Red-eared slider? Send the alert email, but only if the limits allow it.
+    let emailed = &#x27;no&#x27;;
+    const emailsToday = Number(memory.getProperty(&#x27;emailsToday&#x27;));
+    const lastEmail = Number(memory.getProperty(&#x27;lastEmail&#x27;) || 0);
+    const waitedLongEnough = Date.now() - lastEmail &gt;= MINUTES_BETWEEN_EMAILS * 60000;
+    if (d.species === &#x27;Red-eared slider&#x27; &amp;&amp; d.email &amp;&amp; ALLOWED_EMAILS.indexOf(d.email) !== -1 &amp;&amp;
+        waitedLongEnough &amp;&amp; emailsToday &lt; MAX_EMAILS_PER_DAY) {
+      const body =
+        &#x27;Our robot spotted a red-eared slider!\n\n&#x27; +
+        &#x27;When: &#x27; + d.date + &#x27; &#x27; + d.time + &#x27;\n&#x27; +
+        &#x27;Where: &#x27; + (map || &#x27;no location yet&#x27;) + &#x27;\n&#x27; +
+        &#x27;How sure: &#x27; + d.confidence + &#x27;%\n&#x27; +
+        &#x27;Brain: &#x27; + d.brain + &#x27;\n\n&#x27; +
+        &#x27;More sightings may be in the Google Sheet. We send at most &#x27; + MAX_EMAILS_PER_DAY + &#x27; emails a day.&#x27;;
+      const options = {};
+      if (d.photo) {
+        options.attachments = [Utilities.newBlob(Utilities.base64Decode(d.photo), &#x27;image/jpeg&#x27;, &#x27;sighting.jpg&#x27;)];
+      }
+      MailApp.sendEmail(d.email, &#x27;Red-eared slider spotted!&#x27;, body, options);
+      memory.setProperties({emailsToday: String(emailsToday + 1), lastEmail: String(Date.now())});
+      emailed = &#x27;yes&#x27;;
+    }
+
+    sheet.appendRow([d.date, d.time, d.lat || &#x27;&#x27;, d.lon || &#x27;&#x27;, d.species, d.confidence, d.brain, map, emailed]);
+  } finally {
+    lock.releaseLock();
+  }
+  return ContentService.createTextOutput(&#x27;ok&#x27;);
+}
+</pre>
+  <h3>C. Run it on the robot</h3>
+  <p>The live camera, the location and the Google Sheet only work when this page is opened from its own website address, not inside this preview. Put this folder on a free web host (for example GitHub Pages), open that address in Chrome on the phone, and allow the camera and location when asked. In the robot, keep the phone plugged in or charged; the screen stays on while the robot runs.</p>
+</section>
+</main>
+
+<dialog id="ask"><p id="askText"></p><div class="row"><button class="b stop" id="askYes">Yes, clear it</button><button class="b" id="askNo">Keep it</button></div></dialog>
+
+<script src="tf.min.js"></script>
+<script>
+{
+/* ============================================================
+   TURTLE SPOTTER
+   Five parts: EYES, BRAIN, ALARM, LOGBOOK, HISTORY.
+   Plus SETTINGS and the buttons that tie them together.
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+const RES = 'Red-eared slider', OTHER = 'Other turtle', NONE = 'No turtle', UNSURE = 'Not sure';
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- SETTINGS: remembered on this phone ---------- */
+const DEFAULTS = {secs: 30, brain: 'starter', tmUrl: '', sure: 70, sound: true, email: '', emailGap: 30, sheetUrl: '', code: ''};
+let settings = {...DEFAULTS};
+try { settings = {...DEFAULTS, ...JSON.parse(localStorage.getItem('spotterSettings') || '{}')}; } catch (e) {}
+function saveSettings() { try { localStorage.setItem('spotterSettings', JSON.stringify(settings)); } catch (e) {} }
+
+/* ============================================================
+   PART 1: EYES. The camera and the location.
+   ============================================================ */
+let stream = null, timer = null, countdown = null, nextAt = 0, wake = null;
+let spot = null;            // last known location {lat, lon}
+let locWatch = null;
+
+async function openEyes() {
+  stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
+  const v = $('video');
+  v.srcObject = stream; v.hidden = false; $('still').hidden = true; $('eyeHint').hidden = true;
+  await v.play();
+  $('sCam').textContent = 'On';
+}
+function closeEyes() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; $('video').hidden = true; $('sCam').textContent = 'Off';
+}
+function watchLocation() {
+  if (!navigator.geolocation) { $('sLoc').textContent = 'This phone page cannot read location'; return; }
+  try {
+    locWatch = navigator.geolocation.watchPosition(
+      p => { spot = {lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6)};
+             $('sLoc').textContent = spot.lat + ', ' + spot.lon + ' (within ' + Math.round(p.coords.accuracy) + ' m)'; },
+      () => { $('sLoc').textContent = 'Location not allowed here'; },
+      {enableHighAccuracy: true, maximumAge: 10000});
+  } catch (e) { $('sLoc').textContent = 'Location not allowed here'; }
+}
+// Take the middle square of any picture and shrink it to 224 x 224, the size the brain wants.
+function square224(src) {
+  const w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight, s = Math.min(w, h);
+  const c = document.createElement('canvas'); c.width = c.height = 224;
+  c.getContext('2d').drawImage(src, (w - s) / 2, (h - s) / 2, s, s, 0, 0, 224, 224);
+  return c;
+}
+// A small JPEG copy for the email and the history table.
+function smallJpeg(src, size, quality) {
+  const w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight, k = Math.min(1, size / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', quality);
+}
+
+/* ============================================================
+   PART 2: BRAIN. Decide what is in the picture.
+   ============================================================ */
+let starterBrain = null, ourBrain = null, ourLabels = [];
+
+// Numbers you can change and test:
+const TURTLE_MIN = 0.15;       // starter brain must be at least 15% sure it's a turtle
+const RED_SHARE_MIN = 0.0008;  // at least 0.08% of the picture must be bright red (the stripe is small!)
+// In the starter brain's list of 1,000 things, spots 33 to 37 are turtles:
+// loggerhead, leatherback, mud turtle, terrapin, box turtle.
+const TURTLE_SPOTS = [33, 34, 35, 36, 37];
+
+// Turn a picture into numbers between -1 and 1, the way these brains learned.
+const toNumbers = pic => tf.tidy(() => tf.browser.fromPixels(pic).toFloat().div(127.5).sub(1).expandDims());
+
+// Count the bright red pixels, like the red stripe behind a slider's eye.
+// We look at the whole picture, not just the middle square, so the head is not cut off.
+function redShare(src) {
+  const w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight, k = Math.min(1, 400 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+  let red = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    const r = px[i], g = px[i + 1], b = px[i + 2];
+    if (r > 140 && r > g * 1.6 && r > b * 1.6) red++;
+  }
+  return red / (c.width * c.height);
+}
+
+// The starter brain's numbers are stored as text files. Fetch them and turn them back into numbers.
+async function loadStarterBrain() {
+  setBrainNote('Loading the starter brain (about 17 MB, one time)...');
+  const m = await (await fetch('starter-brain/model.json')).json();
+  let text = '';
+  for (const name of m.chunks) text += await (await fetch('starter-brain/' + name)).text();
+  const raw = atob(text), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return tf.loadLayersModel(tf.io.fromMemory({modelTopology: m.modelTopology, weightSpecs: m.weightSpecs, weightData: bytes.buffer}));
+}
+
+async function askStarterBrain(pic, src) {
+  if (!starterBrain) starterBrain = await loadStarterBrain();
+  const scores = await tf.tidy(() => starterBrain.predict(toNumbers(pic))).data();
+  const turtle = TURTLE_SPOTS.reduce((sum, i) => sum + scores[i], 0);
+  const red = redShare(src);
+  // "why" tells us what the brain saw, so we can find out why it was right or wrong.
+  const why = 'Turtle score ' + Math.round(turtle * 100) + '% (needs ' + TURTLE_MIN * 100 + '%). Red pixels ' + (red * 100).toFixed(2) + '% (needs ' + (RED_SHARE_MIN * 100).toFixed(2) + '%).';
+  if (turtle < TURTLE_MIN) return {species: NONE, sure: 1 - turtle, why};
+  if (red >= RED_SHARE_MIN) return {species: RES, sure: turtle, why};
+  return {species: OTHER, sure: turtle, why};
+}
+
+async function askOurBrain(pic) {
+  if (!ourBrain) {
+    if (!settings.tmUrl) throw new Error('Add our brain\'s link in Settings, or load the downloaded brain files.');
+    let url = settings.tmUrl.trim(); if (!url.endsWith('/')) url += '/';
+    setBrainNote('Loading our trained brain...');
+    ourBrain = await tf.loadLayersModel(url + 'model.json');
+    ourLabels = (await (await fetch(url + 'metadata.json')).json()).labels;
+  }
+  const scores = await tf.tidy(() => ourBrain.predict(toNumbers(pic))).data();
+  let best = 0; scores.forEach((s, i) => { if (s > scores[best]) best = i; });
+  const label = ourLabels[best] || ('Group ' + (best + 1));
+  if (scores[best] * 100 < settings.sure) return {species: UNSURE, sure: scores[best], label};
+  const species = /slider/i.test(label) ? RES : /turtle/i.test(label) && !/no turtle/i.test(label) ? OTHER : NONE;
+  return {species, sure: scores[best], label};
+}
+
+async function brainLooks(pic, src) {
+  const r = settings.brain === 'ours' ? await askOurBrain(pic) : await askStarterBrain(pic, src);
+  setBrainNote('');
+  return r;
+}
+function setBrainNote(t) { $('sBrain').textContent = t || (settings.brain === 'ours' ? 'Our trained brain' : 'Starter brain'); }
+
+/* ============================================================
+   PART 3: ALARM. Red screen, beep, and the email.
+   ============================================================ */
+let sound = null, lastEmailAt = 0;
+function wakeSound() { try { sound = sound || new AudioContext(); sound.resume(); } catch (e) {} }
+function beep() {
+  if (!settings.sound || !sound) return;
+  [0, 0.35, 0.7].forEach(t => {
+    const o = sound.createOscillator(), g = sound.createGain();
+    o.frequency.value = 880; o.connect(g); g.connect(sound.destination);
+    g.gain.setValueAtTime(0.3, sound.currentTime + t); g.gain.setValueAtTime(0, sound.currentTime + t + 0.25);
+    o.start(sound.currentTime + t); o.stop(sound.currentTime + t + 0.3);
+  });
+  try { navigator.vibrate && navigator.vibrate([300, 100, 300]); } catch (e) {}
+}
+function showVerdict(entry) {
+  const v = $('verdict'), pct = Math.round(entry.confidence);
+  v.className = 'verdict' + (entry.species === RES ? ' alarm' : entry.species === OTHER ? ' turtle' : '');
+  const lines = {[RES]: 'Invasive turtle! Alert sent to the logbook.', [OTHER]: 'A turtle, but not a red-eared slider.', [NONE]: 'No turtle in this picture.', [UNSURE]: 'The brain is not sure enough to decide.'};
+  v.innerHTML = '<b>' + esc(entry.species) + '</b><span>Photo ' + photoCount + ', ' + esc(entry.time) + '. ' + esc(lines[entry.species]) + '</span>' +
+    '<div class="bar" title="How sure"><i style="width:' + pct + '%"></i></div><span class="note" style="color:inherit">' + pct + '% sure' + (entry.label ? ' (group: ' + esc(entry.label) + ')' : '') + '</span>' +
+    (entry.why ? '<span class="note" style="color:inherit;display:block">Why: ' + esc(entry.why) + '</span>' : '');
+}
+// Should this sighting send an email? Only for sliders, and not more often than the gap allows.
+function emailFor(entry) {
+  if (entry.species !== RES || !settings.email) return '';
+  if (Date.now() - lastEmailAt < settings.emailGap * 60000) return '';
+  lastEmailAt = Date.now();
+  return settings.email;
+}
+
+/* ============================================================
+   PART 4: LOGBOOK. Keep every result, here and in the Google Sheet.
+   ============================================================ */
+let logbook = [];
+try { logbook = JSON.parse(localStorage.getItem('spotterLog') || '[]'); } catch (e) {}
+function saveLogbook() {
+  try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); }
+  catch (e) { logbook.forEach((x, i) => { if (i < logbook.length - 50) delete x.thumb; }); try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); } catch (e2) {} }
+}
+async function sendToSheet(entry, extra) {
+  if (!settings.sheetUrl) return;
+  const {thumb, sent, why, ...row} = entry;
+  try {
+    await fetch(settings.sheetUrl, {method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({...row, ...extra, code: settings.code})});
+    entry.sent = true; $('sSheet').textContent = 'Last row sent ' + entry.time;
+  } catch (e) { entry.sent = false; $('sSheet').textContent = 'Could not reach the sheet. Will try again.'; }
+  saveLogbook();
+}
+// No signal at the pond? Rows wait here and go when the signal comes back.
+function sendWaitingRows() { logbook.filter(x => x.sent === false).slice(-20).forEach(x => sendToSheet(x, {})); }
+
+/* ---------- One check: picture in, answer out ---------- */
+let busy = false, waiting = null, photoCount = 0;
+function showChecking(text) {
+  $('verdict').className = 'verdict';
+  $('verdict').innerHTML = '<b>Checking...</b><span>' + esc(text) + '</span>';
+}
+async function checkPicture(src) {
+  // Still busy with the last picture? Keep this one and check it next, so no picture is skipped.
+  if (busy) { waiting = src; showChecking('Your new photo is next in line.'); return; }
+  busy = true;
+  photoCount++;
+  showChecking(!starterBrain && settings.brain !== 'ours' ? 'Loading the starter brain the first time. This can take a minute.' : 'Looking at photo ' + photoCount + '.');
+  try {
+    const pic = square224(src);
+    const r = await brainLooks(pic, src);
+    const now = new Date();
+    const entry = {
+      date: now.toLocaleDateString('en-CA'), time: now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}),
+      lat: spot ? spot.lat : '', lon: spot ? spot.lon : '', species: r.species, confidence: Math.round(r.sure * 100),
+      brain: settings.brain === 'ours' ? 'Our trained brain' : 'Starter brain', label: r.label || '', why: r.why || ''
+    };
+    if (r.species === RES || r.species === OTHER) entry.thumb = smallJpeg(src, 120, 0.6);
+    if (settings.sheetUrl) entry.sent = false;
+    logbook.push(entry); saveLogbook(); showVerdict(entry); drawHistory();
+    if (r.species === RES) beep();
+    const email = emailFor(entry);
+    await sendToSheet(entry, email ? {email, photo: smallJpeg(src, 640, 0.7).split(',')[1]} : {});
+  } catch (e) {
+    $('verdict').className = 'verdict'; $('verdict').innerHTML = '<b>Brain problem</b><span>' + esc(e.message || e) + '</span>'; setBrainNote('');
+  } finally {
+    busy = false;
+    if (waiting) { const next = waiting; waiting = null; checkPicture(next); }
+  }
+}
+
+/* ============================================================
+   PART 5: HISTORY. The table of date, time, place and species.
+   ============================================================ */
+function drawHistory() {
+  const only = $('onlyTurtles').checked;
+  const rows = logbook.filter(x => !only || x.species === RES || x.species === OTHER).slice().reverse().slice(0, 300);
+  $('nAll').textContent = logbook.length;
+  $('nTurtle').textContent = logbook.filter(x => x.species === RES || x.species === OTHER).length;
+  $('nRes').textContent = logbook.filter(x => x.species === RES).length;
+  $('histEmpty').hidden = rows.length > 0;
+  $('histBody').innerHTML = rows.map(x => {
+    const place = x.lat !== '' ? '<a href="https://www.google.com/maps?q=' + encodeURIComponent(x.lat + ',' + x.lon) + '" target="_blank" rel="noopener">' + esc(x.lat + ', ' + x.lon) + '</a>' : 'Unknown';
+    const pic = x.thumb && x.thumb.startsWith('data:image/jpeg') ? '<img alt="" src="' + esc(x.thumb) + '">' : '';
+    return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.time) + '</td><td>' + place + '</td><td' + (x.species === RES ? ' class="res"' : '') + '>' + esc(x.species) + '</td><td>' + esc(x.confidence) + '%</td><td>' + pic + '</td></tr>';
+  }).join('');
+}
+function logbookAsText() {
+  const head = ['Date', 'Time', 'Latitude', 'Longitude', 'Species', 'Confidence %', 'Brain'];
+  return [head].concat(logbook.map(x => [x.date, x.time, x.lat, x.lon, x.species, x.confidence, x.brain])).map(r => r.join('\t')).join('\n');
+}
+
+/* ---------- The robot loop ---------- */
+async function startRobot() {
+  wakeSound();
+  $('eyeNote').textContent = '';
+  try { await openEyes(); }
+  catch (e) {
+    $('eyeNote').textContent = 'The live camera is not allowed here. In the Claude app, use "Take a test photo" or "Pick a saved photo". On the robot, open the page from its own website address and allow the camera.';
+    return;
+  }
+  watchLocation();
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  $('startBtn').hidden = true; $('stopBtn').hidden = false;
+  const tick = () => { nextAt = Date.now() + settings.secs * 1000; sendWaitingRows(); checkPicture($('video')); };
+  tick();
+  timer = setInterval(tick, settings.secs * 1000);
+  countdown = setInterval(() => { $('sNext').textContent = 'in ' + Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)) + ' seconds'; }, 500);
+}
+function stopRobot() {
+  clearInterval(timer); clearInterval(countdown); closeEyes();
+  if (locWatch !== null) navigator.geolocation.clearWatch(locWatch);
+  try { wake && wake.release(); } catch (e) {}
+  $('startBtn').hidden = false; $('stopBtn').hidden = true; $('sNext').textContent = 'Robot not running';
+}
+
+/* ---------- Buttons and tabs ---------- */
+document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('nav button').forEach(x => x.setAttribute('aria-selected', x === b));
+  ['spot', 'hist', 'set', 'guide'].forEach(id => $(id).hidden = id !== b.dataset.tab);
+  if (b.dataset.tab === 'hist') drawHistory();
+}));
+$('startBtn').addEventListener('click', startRobot);
+$('stopBtn').addEventListener('click', stopRobot);
+// A test photo: show it, then check it. Each photo gets its own picture object, so a new one never mixes with an old one.
+function usePhoto(e) {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  if (!spot) watchLocation();
+  const url = URL.createObjectURL(f), pic = new Image();
+  pic.onload = () => { const still = $('still'); still.src = url; still.hidden = false; $('eyeHint').hidden = true; checkPicture(pic); };
+  pic.onerror = () => showChecking('This phone could not open that picture. Try a JPG or PNG photo.');
+  pic.src = url;
+}
+['photoIn', 'pickIn'].forEach(id => { $(id).addEventListener('click', wakeSound); $(id).addEventListener('change', usePhoto); });
+$('onlyTurtles').addEventListener('change', drawHistory);
+$('copyCsv').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(logbookAsText()); $('copyNote').textContent = 'Copied. Paste it into a spreadsheet.'; }
+  catch (e) { $('copyNote').textContent = 'This browser would not copy. Use the Google Sheet log instead.'; }
+});
+$('clearLog').addEventListener('click', () => { $('askText').textContent = 'Clear all ' + logbook.length + ' rows of history on this phone? The Google Sheet keeps its copy.'; $('ask').showModal(); });
+$('askNo').addEventListener('click', () => $('ask').close());
+$('askYes').addEventListener('click', () => { logbook = []; saveLogbook(); drawHistory(); $('ask').close(); });
+$('copyCode').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('helperCode').textContent); $('codeNote').textContent = 'Copied.'; }
+  catch (e) { $('codeNote').textContent = 'Select the code and copy it by hand.'; }
+});
+
+// Settings form
+const fields = ['secs', 'brain', 'tmUrl', 'sure', 'email', 'emailGap', 'sheetUrl', 'code'];
+function fillForm() { fields.forEach(k => $(k).value = settings[k]); $('sound').checked = settings.sound; setBrainNote(''); $('sSheet').textContent = settings.sheetUrl ? 'Set up' : 'Not set up'; }
+$('setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const oldUrl = settings.tmUrl;
+  fields.forEach(k => settings[k] = $(k).value.trim());
+  settings.secs = Math.min(300, Math.max(10, +settings.secs || 30));
+  settings.sure = Math.min(99, Math.max(30, +settings.sure || 70));
+  settings.emailGap = Math.min(240, Math.max(5, +settings.emailGap || 30));
+  settings.sound = $('sound').checked;
+  if (settings.tmUrl !== oldUrl) ourBrain = null;
+  saveSettings(); fillForm();
+  $('setNote').textContent = 'Saved.' + (timer ? ' Stop and start the robot to use the new timing.' : '');
+});
+$('tmFiles').addEventListener('change', async e => {
+  const files = [...e.target.files];
+  const json = files.find(f => f.name === 'model.json'), meta = files.find(f => f.name === 'metadata.json'), bins = files.filter(f => f.name.endsWith('.bin'));
+  if (!json || !meta || !bins.length) { $('tmNote').textContent = 'Pick all three files together: model.json, metadata.json and weights.bin.'; return; }
+  try {
+    ourBrain = await tf.loadLayersModel(tf.io.browserFiles([json, ...bins]));
+    ourLabels = JSON.parse(await meta.text()).labels;
+    settings.brain = 'ours'; saveSettings(); fillForm();
+    $('tmNote').textContent = 'Our brain is loaded. Its groups: ' + ourLabels.join(', ') + '. (Load the files again after reopening the page.)';
+  } catch (err) { $('tmNote').textContent = 'Could not load those files: ' + (err.message || err); }
+});
+
+fillForm();
+drawHistory();
+}
+</script>
+</body>
+</html>
