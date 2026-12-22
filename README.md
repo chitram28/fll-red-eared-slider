@@ -1,9 +1,12 @@
-# Falcon Eye (fll-red-eared-slider)
-A phone web app for our FIRST LEGO League robot. It takes pictures on a timer, finds invasive plants and animals (starting with red-eared sliders), and sends an email to the alert address set in the app when it finds one. The team can teach it new species with their own photos in the Teach tab.
+# Falcon (fll-red-eared-slider)
+Three web apps for our FIRST LEGO League invasive species project. They find invasive plants and animals, starting with red-eared sliders.
 
-## What's in this folder
-
-- `index.html` - the app (Eyes, Brain, Teach, Alarm, Logbook, History). Open the Team guide tab for how it works.
-- `starter-brain/` - a ready-made image model (MobileNet). It is our first try, and the Teach tab builds on it.
-- `robot-helper.gs` - the Google Apps Script that writes to our Google Sheet and sends limited alert emails.
-- `tf.min.js` - TensorFlow.js, which runs the AI brain inside the phone's browser.
+- `index.html` - home page: pick an app, and Team setup (the Google Sheet helper link and team code).
+- `teach.html` - **Falcon Teach**: make groups, add photos, train a brain, quiz it, and save it to the Brain folder in Google Drive.
+- `eye.html` - **Falcon Eye**: the robot's camera. It takes a photo on a timer and sends it, with the time and place, to the Photos folder.
+- `hub.html` - **Falcon Hub**: home base. It checks each photo with the newest brain, raises the alarm, logs it in the Google Sheet, and shows a map, photos and counts.
+- `guide.html` - Team guide: how it works, and grown-up setup.
+- `robot-helper.gs` - the Google Apps Script that lives in our Google Sheet. It keeps the Brain, Photos and Sightings folders in Drive, writes the log, and sends limited alert emails. Other cameras (like an ESP32 board) can send photos to it too.
+- `falcon-common.js`, `falcon-brain.js` - code the apps share.
+- `starter-brain/` - a ready-made image model (MobileNet). Falcon Teach builds on it.
+- `tf.min.js` - TensorFlow.js, which runs the AI in the browser.

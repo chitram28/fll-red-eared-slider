@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falcon Hub</title>
+<meta name="claude:search" content="Falcon Hub: home base of the Falcon invasive species robot. It picks up the newest AI brain the team taught in Falcon Teach, checks each photo the robot's camera (Falcon Eye) sends, raises the alarm and logs sightings to a Google Sheet. It shows counts, a chart per species, a map of where invasive plants and animals were seen, photos, filters, and the list of brain versions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{color-scheme:light;--bg:#eef5fb;--card:#fff;--ink:#0f2236;--soft:#557089;--blue:#1565c0;--sky:#dcebfa;--line:#d3e1ee;--red:#d6262f;--green:#1e8a4c}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.15;margin:0 0 .4em}
+a{color:var(--blue)}
+header{background:linear-gradient(135deg,#0d47a1,#1e88e5);color:#fff;padding:16px}
+.top{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top svg{width:50px;height:50px;flex:none}
+.top h1{margin:0;font-size:clamp(28px,5vw,40px)}
+.top p{margin:0;flex:1 1 260px;opacity:.95}
+.top a{color:#fff;text-decoration:none;font-weight:600;background:#ffffff26;border-radius:999px;padding:6px 14px}
+main{max-width:1180px;margin:0 auto;padding:16px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.toolbar label{display:grid;gap:2px;font-size:13px;color:var(--soft);font-weight:600}
+select{font:15px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);min-height:42px}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:8px 16px;border-radius:10px;border:1px solid var(--blue);background:#fff;color:var(--blue);font:600 15px Inter,sans-serif;cursor:pointer}
+.b.go{background:var(--blue);color:#fff}
+.check{display:flex!important;align-items:center;gap:6px;color:var(--ink)!important}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--blue)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
+.status{color:var(--soft);font-size:14px;margin:8px 2px 0}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:16px 0}
+@media(max-width:720px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.tile b{display:block;font:700 34px Lexend,sans-serif;color:var(--blue)}
+.tile.red b{color:var(--red)}
+.tile span{color:var(--soft);font-size:14px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:16px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.chart{display:grid;gap:10px}
+.crow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:15px}
+.crow .track{height:22px;background:var(--sky);border-radius:6px;overflow:hidden}
+.crow .track i{display:block;height:100%;background:var(--green);border-radius:6px}
+.crow.bad .track i{background:var(--red)}
+.crow.bad b{color:var(--red)}
+#map{height:340px;border-radius:12px;z-index:0}
+.legend{display:flex;gap:14px;font-size:14px;color:var(--soft);margin-top:8px;flex-wrap:wrap}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.sight{background:var(--card);border:1px solid var(--line);border-top:6px solid var(--green);border-radius:14px;overflow:hidden;display:grid;align-content:start}
+.sight.invasive{border-top-color:var(--red)}
+.sight.none,.sight.unsure{border-top-color:var(--line)}
+.sight .pic{aspect-ratio:4/3;background:var(--sky);display:grid;place-items:center;color:var(--soft);font-size:13px;overflow:hidden}
+.sight .pic img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
+.sight .txt{padding:10px 12px;font-size:14px}
+.sight b{display:block;font:600 17px Lexend,sans-serif}
+.sight.invasive b{color:var(--red)}
+.tag{display:inline-block;font:700 11px Inter,sans-serif;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:2px 8px;background:var(--sky);color:var(--ink);margin-right:4px}
+.sight.invasive .tag.k{background:var(--red);color:#fff}
+.brains{display:grid;gap:8px}
+.brains div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:baseline;border-bottom:1px solid var(--line);padding:6px 0}
+.brains div:last-child{border:0}
+.brains .v{font:700 15px Lexend,sans-serif;color:var(--blue)}
+.note{color:var(--soft);font-size:14px}
+dialog{border:0;border-radius:16px;padding:16px;max-width:min(92vw,560px);background:#fff;color:var(--ink)}dialog::backdrop{background:#0008}
+dialog img{width:100%;border-radius:10px;display:block}
+
+.checker{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:720px){.checker{grid-template-columns:minmax(0,1fr)}}
+.live{position:relative;aspect-ratio:4/3;background:var(--sky);border-radius:14px;overflow:hidden;display:grid;place-items:center;color:var(--soft);text-align:center;padding:0}
+.live img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.verdict{font:700 26px Lexend,sans-serif;margin:4px 0}
+.verdict.invasive{color:var(--red)}.verdict.animal{color:var(--green)}
+.big{min-height:54px;font-size:18px;padding:10px 24px}
+.b.stop{background:var(--red);border-color:var(--red);color:#fff}
+.pill{display:inline-block;background:var(--sky);border-radius:999px;padding:3px 12px;font-size:14px;margin:2px 4px 2px 0}
+.pill b{color:var(--blue)}
+details.set{margin-top:10px}details.set summary{cursor:pointer;font-weight:600;color:var(--blue)}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.setgrid label{display:grid;gap:3px;font-weight:600;font-size:14px}
+.setgrid small{font-weight:400;color:var(--soft)}
+input[type=number],input[type=email],input[type=url]{font:15px Inter,sans-serif;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink);min-height:42px;width:100%}
+.alarm{position:fixed;inset:0;z-index:2000;background:var(--red);color:#fff;display:grid;place-items:center;text-align:center;padding:24px}
+.alarm b{display:block;font:700 clamp(36px,9vw,72px)/1.05 Lexend,sans-serif;margin:10px 0}
+.alarm img{max-width:min(80vw,420px);border-radius:14px;border:4px solid #fff;display:block;margin:10px auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0d47a1" stroke="#fff" stroke-width="3"/><circle cx="32" cy="32" r="8" fill="#fff"/><g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M32 24V12M32 40v12M24 32H12M40 32h12"/></g><g fill="#bbdefb"><circle cx="32" cy="11" r="4"/><circle cx="32" cy="53" r="4"/><circle cx="11" cy="32" r="4"/><circle cx="53" cy="32" r="4"/></g></svg>
+    <h1>Falcon Hub</h1>
+    <p>Home base. It checks every photo from the robot with our newest brain, and shows what we found.</p>
+    <a href="index.html">Home</a>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2>Check the robot's photos</h2>
+    <div class="checker">
+      <div class="live" id="live"><span id="liveHint">The newest photo shows here.</span></div>
+      <div>
+        <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+          <button class="b go big" type="button" id="checkBtn">Start checking</button>
+          <span class="pill">Brain: <b id="brainName">not loaded</b></span>
+          <span class="pill">Waiting: <b id="waiting">?</b></span>
+          <span class="pill">Checked here: <b id="checked">0</b></span>
+        </div>
+        <div class="verdict" id="verdict" role="status" aria-live="polite"></div>
+        <p class="note" id="checkNote" role="status" aria-live="polite">Falcon Hub checks photos only while this page is open and checking. Photos wait in the Drive Photos folder until then.</p>
+        <details class="set">
+          <summary>Checking settings</summary>
+          <div class="setgrid">
+            <label>Which brain
+              <select id="brainPick"><option value="newest">Newest from the Brain folder</option></select></label>
+            <label>How sure before we believe it (%) <small>Higher means fewer false alarms.</small><input type="number" id="sure" min="30" max="99"></label>
+            <label>Alert email address <small>Must also be in the helper's allowed list.</small><input type="email" id="email" placeholder="name@example.com"></label>
+            <label>Minutes between alert emails <small>So one animal sitting still doesn't send an email every photo.</small><input type="number" id="emailGap" min="5" max="240"></label>
+            <label class="check"><input type="checkbox" id="sound"> Alarm sound</label>
+            <label>Teachable Machine link <small>Only if you pick a Teachable Machine brain.</small><input type="url" id="tmUrl" placeholder="https://teachablemachine.withgoogle.com/models/..."></label>
+            <label class="b" style="justify-self:start">Load a brain file<input type="file" id="fileIn" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
+          </div>
+          <div id="tmTicks" hidden><p class="note">Which Teachable Machine groups are invasive?</p><div id="tmList"></div></div>
+          <div style="margin-top:10px"><button class="b" type="button" id="saveSet">Save settings</button> <span class="note" id="setNote"></span></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <div class="toolbar" style="margin-top:20px">
+    <label>From
+      <select id="source"><option value="sheet">Google Sheet (whole team)</option><option value="device">The old app's logbook on this device</option></select></label>
+    <label>When
+      <select id="when"><option value="today">Today</option><option value="week">Last 7 days</option><option value="all" selected>All</option></select></label>
+    <label>Show
+      <select id="show"><option value="invasive">Invasive only</option><option value="animals" selected>All animals and plants</option><option value="plant">Plants only</option><option value="animal">Animals only</option><option value="all">Every photo, even empty ones</option></select></label>
+    <label>Species
+      <select id="species"><option value="">All species</option></select></label>
+    <label>Camera
+      <select id="camera"><option value="">All cameras</option></select></label>
+    <button class="b go" type="button" id="refresh">Refresh</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite"></p>
+
+  <div class="tiles">
+    <div class="tile"><b id="tPhotos">0</b><span>photos checked</span></div>
+    <div class="tile"><b id="tSeen">0</b><span id="tSeenText">animals and plants seen</span></div>
+    <div class="tile red"><b id="tBad">0</b><span>invasive sightings</span></div>
+    <div class="tile"><b id="tKinds">0</b><span>different species</span></div>
+  </div>
+
+  <div class="two">
+    <section class="card">
+      <h2>How many of each</h2>
+      <div class="chart" id="chart"></div>
+      <p class="note" id="chartEmpty">No sightings yet.</p>
+    </section>
+    <section class="card">
+      <h2>Where</h2>
+      <div id="map" role="img" aria-label="Map of sightings"></div>
+      <div class="legend"><span><span class="dot" style="background:var(--red)"></span>Invasive</span><span><span class="dot" style="background:var(--green)"></span>Native</span></div>
+      <p class="note" id="mapNote"></p>
+    </section>
+  </div>
+
+  <section style="margin-top:20px">
+    <h2>Sightings</h2>
+    <div class="list" id="list"></div>
+    <p class="note" id="listEmpty">Nothing to show for these choices.</p>
+    <div style="margin-top:12px" class="toolbar" id="moreBar" hidden><button class="b" type="button" id="more">Show more</button><span class="note" id="moreNote"></span></div>
+  </section>
+
+  <section class="card" style="margin-top:20px">
+    <h2>Our brain versions</h2>
+    <p class="note" style="margin-top:0">Every brain the team sent from Falcon Teach to the Brain folder. This is our iterate story.</p>
+    <div class="brains" id="brains"><p class="note">Shows up after Team setup.</p></div>
+  </section>
+</main>
+<dialog id="big"><img id="bigImg" alt=""><p id="bigText"></p><button class="b" type="button" id="bigClose">Close</button></dialog>
+<div class="alarm" id="alarm" hidden role="alert"><div><span id="alarmWhat">INVASIVE SPECIES</span><b id="alarmName"></b><img id="alarmImg" alt=""><span id="alarmText"></span><br><button class="b" type="button" id="alarmOk" style="margin-top:14px">OK</button></div></div>
+
+<script src="tf.min.js"></script>
+<script src="falcon-common.js"></script>
+<script src="falcon-brain.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+{
+/* ============================================================
+   FALCON HUB: home base. Two jobs:
+   CHECK: pick up the newest brain, check each photo the cameras sent,
+          raise the alarm, and send the answer to the Google Sheet.
+   SHOW:  tiles, chart, map, photos and list of every sighting.
+   ============================================================ */
+const {$, esc, settings, update, kindOf, isAnimal, whatOf, describe} = Falcon;
+const B = FalconBrain;
+
+/* ============================================================
+   CHECK, part 1: the brain.
+   ============================================================ */
+let active = null;   // {id, name, ask(pic, src)}
+let tm = null, brainList = [];
+const pick = () => settings.hubPick || 'newest';
+function fillPick() {
+  const p = $('brainPick'), keep = pick();
+  p.innerHTML = '<option value="newest">Newest from the Brain folder' + (brainList[0] ? ' (now ' + esc(brainList[0].name) + ')' : '') + '</option>' +
+    brainList.map(b => '<option value="' + esc(b.id) + '">' + esc(b.name) + ', ' + esc(Falcon.when(b.saved)) + '</option>').join('') +
+    '<option value="file">A brain file</option><option value="starter">Starter brain (turtles only)</option><option value="ours">Teachable Machine brain</option>';
+  p.value = [...p.options].some(o => o.value === keep) ? keep : 'newest';
+}
+async function refreshBrainList() {
+  try { brainList = (await Falcon.ask('brains')).brains; } catch (e) { /* keep the old list */ }
+  fillPick(); drawBrains();
+}
+// Turn a brain file into a brain we can ask. Old files with photos but no trained head are trained here.
+async function brainFromText(text, fallback) {
+  const f = B.readBrainFile(text);
+  let art = f.art, labels = f.labels;
+  if (!art) {
+    const r = await B.teach(f.groups, pct => { $('checkNote').textContent = 'Training the brain from the file... ' + Math.round(pct) + '%'; });
+    art = await B.headArtifacts(r.head); r.head.dispose(); labels = r.names;
+  }
+  const b = {name: f.name || fallback, labels, invasive: f.invasive, head: await B.headFromArtifacts(art)};
+  return {name: b.name, head: b.head, ask: pic => B.askTaught(b, pic, settings.sure)};
+}
+// Make sure we use the brain that was picked. Brains from Drive are kept in this browser, so a new one is fetched only once.
+async function getBrain() {
+  const p = pick();
+  if (p === 'starter') { if (!active || active.id !== 'starter') active = {id: 'starter', name: 'Starter brain', ask: (pic, src) => B.askStarter(pic, src)}; }
+  else if (p === 'ours') {
+    if (!active || active.id !== 'ours') {
+      if (!tm) { if (!settings.tmUrl) throw new Error('Add the Teachable Machine link in Checking settings.'); tm = await B.loadTM(settings.tmUrl); update({tmLabels: tm.labels}); drawTMTicks(); }
+      active = {id: 'ours', name: 'Teachable Machine brain', ask: pic => B.askTM(tm, pic, settings.sure, settings.invasive)};
+    }
+  } else if (p === 'file') {
+    if (!active || active.id !== 'file') {
+      const c = await Falcon.boxGet('hubFile'); if (!c) throw new Error('Load a brain file in Checking settings.');
+      const b = await brainFromText(c.text, c.name); if (active && active.head) active.head.dispose(); active = {id: 'file', ...b};
+    }
+  } else {
+    const want = p === 'newest' ? brainList[0] : brainList.find(b => b.id === p) || brainList[0];
+    if (!want) throw new Error('There is no brain in the Brain folder yet. Send one from Falcon Teach.');
+    if (!active || active.id !== want.id) {
+      let c = await Falcon.boxGet('hubBrain').catch(() => null);
+      if (!c || c.id !== want.id) {
+        $('checkNote').textContent = 'Getting ' + want.name + ' from the Brain folder...';
+        c = {id: want.id, name: want.name, text: (await Falcon.ask('brain', {id: want.id})).text};
+        await Falcon.boxPut('hubBrain', c);
+      }
+      const b = await brainFromText(c.text, c.name); if (active && active.head) active.head.dispose(); active = {id: want.id, ...b};
+    }
+  }
+  $('brainName').textContent = active.name;
+  return active;
+}
+
+/* ============================================================
+   CHECK, part 2: the photos waiting in the Drive Photos folder.
+   ============================================================ */
+let checking = false, loop = null, busy = false, checkedHere = 0, lastList = 0, lastEmailAt = 0, sound = null;
+function wakeSound() { try { sound = sound || new AudioContext(); sound.resume(); } catch (e) {} }
+function beep() {
+  if (!settings.sound || !sound) return;
+  [0, 0.35, 0.7].forEach(t => { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.value = 880; o.connect(g); g.connect(sound.destination);
+    g.gain.setValueAtTime(0.3, sound.currentTime + t); g.gain.setValueAtTime(0, sound.currentTime + t + 0.25); o.start(sound.currentTime + t); o.stop(sound.currentTime + t + 0.3); });
+}
+function emailFor(kind) {
+  if (kind !== 'invasive' || !settings.email) return '';
+  if (Date.now() - lastEmailAt < settings.emailGap * 60000) return '';
+  lastEmailAt = Date.now(); return settings.email;
+}
+const toImage = src => new Promise((ok, bad) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => bad(new Error('The photo is damaged.')); im.src = src; });
+async function checkOne(p) {
+  const got = await Falcon.ask('photo', {id: p.id});
+  const im = await toImage(got.photo);
+  const brain = await getBrain();
+  const r = await brain.ask(B.square224(im), im);
+  const kind = r.kind, conf = Math.round(r.sure * 100), email = emailFor(kind);
+  $('live').innerHTML = '<img alt="' + esc(r.species) + '" src="' + esc(got.photo) + '">';
+  $('verdict').className = 'verdict ' + kind;
+  $('verdict').textContent = r.species + (r.kind === 'invasive' || r.kind === 'animal' ? ' (' + describe(r).toLowerCase() + ')' : '') + ' · ' + conf + '% sure';
+  $('checkNote').textContent = 'From ' + (p.camera || 'a camera') + ', taken ' + (p.date || '') + ' ' + (p.time || '') + '.' + (r.why ? ' ' + r.why : '');
+  let res;
+  try { res = await Falcon.send({action: 'result', photo: p.id, species: r.species, kind, what: r.what || '', confidence: conf, brain: brain.name, email}); }
+  catch (e) { if (/already checked/.test(e.message)) return; throw e; }   // another Falcon Hub got it first
+  checkedHere++; $('checked').textContent = checkedHere;
+  if (kind === 'invasive') {
+    $('alarmName').textContent = r.species; $('alarmImg').src = got.photo; $('alarmWhat').textContent = describe(r).toUpperCase();
+    $('alarmText').textContent = conf + '% sure, from ' + (p.camera || 'a camera') + '. ' + (res.emailed === 'yes' ? 'Alert email sent.' : !settings.email ? 'No alert email address in Checking settings.' : 'No new email (limits).');
+    $('alarm').hidden = false; beep(); setTimeout(() => { $('alarm').hidden = true; }, 8000);
+  }
+}
+async function round() {
+  if (busy || !checking) return;
+  busy = true;
+  try {
+    if (Date.now() - lastList > 5 * 60000) { lastList = Date.now(); await refreshBrainList(); }   // a new brain from Falcon Teach?
+    await getBrain();
+    const d = await Falcon.ask('incoming', {limit: 10});
+    $('waiting').textContent = d.waiting;
+    for (const p of d.photos) { if (!checking) break; await checkOne(p); $('waiting').textContent = Math.max(0, +$('waiting').textContent - 1); }
+    if (d.photos.length) fetchSightings(true);
+    if (!d.waiting) $('checkNote').textContent = 'All caught up. Waiting for new photos from the cameras...';
+  } catch (e) { $('checkNote').textContent = 'Problem: ' + (e.message || e) + ' Trying again soon.'; }
+  finally { busy = false; }
+  if (checking && +$('waiting').textContent > 0) setTimeout(round, 500);   // more waiting: keep going
+}
+function startChecking() {
+  if (!Falcon.teamReady()) { $('checkNote').innerHTML = 'Do <a href="index.html#setup">Team setup</a> first.'; return; }
+  wakeSound(); checking = true; lastList = 0;
+  $('checkBtn').textContent = 'Stop checking'; $('checkBtn').classList.add('stop');
+  $('checkNote').textContent = (!B.starterReady() && pick() !== 'ours' ? 'Waking up the brain (about 17 MB the first time)... ' : '') + 'Looking for photos...';
+  round(); loop = setInterval(round, 15000);
+}
+function stopChecking() { checking = false; clearInterval(loop); $('checkBtn').textContent = 'Start checking'; $('checkBtn').classList.remove('stop'); $('checkNote').textContent = 'Stopped. New photos wait in the Drive Photos folder.'; }
+
+/* ---------- Checking settings ---------- */
+function fillForm() { ['sure', 'email', 'emailGap', 'tmUrl'].forEach(k => $(k).value = settings[k]); $('sound').checked = settings.sound; fillPick(); drawTMTicks(); }
+function drawTMTicks() {
+  const labels = settings.tmLabels || [];
+  $('tmTicks').hidden = !labels.length || pick() !== 'ours';
+  $('tmList').innerHTML = labels.map((l, i) => '<label class="check"><input type="checkbox" data-g="' + i + '"' + (Falcon.isInvasiveGroup(l) ? ' checked' : '') + '> ' + esc(l) + '</label>').join('');
+}
+$('saveSet').addEventListener('click', () => {
+  const url = $('tmUrl').value.trim(); if (url !== settings.tmUrl) tm = null;
+  update({sure: Math.min(99, Math.max(30, +$('sure').value || 70)), email: $('email').value.trim(), emailGap: Math.min(240, Math.max(5, +$('emailGap').value || 30)), sound: $('sound').checked, tmUrl: url});
+  active = null; fillForm(); $('setNote').textContent = 'Saved.';
+});
+$('brainPick').addEventListener('change', () => { update({hubPick: $('brainPick').value}); active = null; drawTMTicks(); getBrain().then(b => { $('setNote').textContent = 'Using ' + b.name + '.'; }).catch(e => { $('setNote').textContent = e.message || e; }); });
+$('fileIn').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const text = await f.text(); const b = B.readBrainFile(text); await Falcon.boxPut('hubFile', {name: b.name || f.name, text}); update({hubPick: 'file'}); active = null; fillPick(); const a = await getBrain(); $('setNote').textContent = 'Using ' + a.name + '.'; }
+  catch (err) { $('setNote').textContent = 'Could not load that file: ' + (err.message || err); }
+});
+$('tmList').addEventListener('change', e => { const i = e.target.dataset.g; if (i === undefined) return; const l = settings.tmLabels[i]; update({invasive: {...settings.invasive, [l]: e.target.checked}}); active = null; });
+$('checkBtn').addEventListener('click', () => checking ? stopChecking() : startChecking());
+$('alarmOk').addEventListener('click', () => { $('alarm').hidden = true; });
+
+/* ============================================================
+   SHOW: every sighting in the Google Sheet.
+   ============================================================ */
+let all = [], shown = 60;
+const photos = new Map();   // photo id -> picture, so each one is fetched once
+async function fetchSightings(quiet) {
+  const src = $('source').value;
+  if (!quiet) $('status').textContent = 'Getting sightings...';
+  try {
+    if (src === 'device') {
+      let log = []; try { log = JSON.parse(localStorage.getItem('spotterLog') || '[]'); } catch (e) {}
+      all = log.slice().reverse().map(x => ({...x, kind: kindOf(x), camera: 'Old app'}));
+      $('status').textContent = 'The old app on this device: ' + all.length + ' photos.';
+    } else {
+      const d = await Falcon.ask('sightings', {limit: 2000});
+      all = d.sightings.map(x => ({...x, kind: kindOf(x), lat: x.lat === '' ? '' : Number(x.lat), lon: x.lon === '' ? '' : Number(x.lon), confidence: Number(x.confidence)}));
+      $('status').textContent = 'Google Sheet: ' + (d.total > all.length ? 'newest ' + all.length + ' of ' + d.total : all.length) + ' rows. Updated ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) + '.';
+    }
+  } catch (e) { $('status').innerHTML = esc(e.message || e) + (Falcon.teamReady() ? '' : ' <a href="index.html#setup">Team setup</a>'); }
+  fillChoices(); draw();
+}
+function drawBrains() {
+  if (!brainList.length) { $('brains').innerHTML = '<p class="note">' + (Falcon.teamReady() ? 'No brains yet. Send one from Falcon Teach.' : 'Shows up after Team setup.') + '</p>'; return; }
+  const n = brainList.length;
+  $('brains').innerHTML = brainList.map((b, i) => '<div><span class="v">v' + (n - i) + '</span><span><b>' + esc(b.name) + '</b>, ' + esc(Falcon.when(b.saved)) +
+    '<br><span class="note">Knows: ' + esc(b.labels.join(', ')) + (b.invasive.length ? '. Invasive: ' + esc(b.invasive.join(', ')) : '') + (b.score ? '. Test: ' + esc(b.score) : '') + '</span></span></div>').join('');
+}
+function inTime(x) {
+  const when = $('when').value, now = new Date();
+  return when === 'all' || (when === 'today' ? x.date === now.toLocaleDateString('en-CA') : x.date >= new Date(now - 7 * 864e5).toLocaleDateString('en-CA'));
+}
+function picked() {
+  const show = $('show').value, sp = $('species').value, cam = $('camera').value;
+  return all.filter(x => inTime(x) && (show === 'all' || (show === 'invasive' ? x.kind === 'invasive' : show === 'plant' || show === 'animal' ? isAnimal(x) && whatOf(x) === show : isAnimal(x))) && (!sp || x.species === sp) && (!cam || x.camera === cam));
+}
+function fillChoices() {
+  const fill = (id, names, first) => { const keep = $(id).value; $(id).innerHTML = '<option value="">' + first + '</option>' + names.map(n => '<option>' + esc(n) + '</option>').join(''); $(id).value = names.includes(keep) ? keep : ''; };
+  fill('species', [...new Set(all.filter(isAnimal).map(x => x.species))].sort(), 'All species');
+  fill('camera', [...new Set(all.map(x => x.camera).filter(Boolean))].sort(), 'All cameras');
+}
+function draw() {
+  const rows = picked(), cam = $('camera').value, base = all.filter(x => inTime(x) && (!cam || x.camera === cam));
+  $('tPhotos').textContent = base.length;
+  $('tSeen').textContent = base.filter(isAnimal).length;
+  const nPlants = base.filter(z => isAnimal(z) && whatOf(z) === 'plant').length;
+  const nA = base.filter(isAnimal).length - nPlants;
+  $('tSeenText').textContent = 'seen: ' + nA + (nA === 1 ? ' animal, ' : ' animals, ') + nPlants + (nPlants === 1 ? ' plant' : ' plants');
+  $('tBad').textContent = base.filter(x => x.kind === 'invasive').length;
+  const counts = {};
+  base.filter(isAnimal).forEach(x => { const c = counts[x.species] = counts[x.species] || {n: 0, bad: false, what: whatOf(x)}; c.n++; c.bad = c.bad || x.kind === 'invasive'; });
+  const names = Object.keys(counts).sort((a, b) => (counts[b].bad - counts[a].bad) || (counts[b].n - counts[a].n));
+  $('tKinds').textContent = names.length;
+  const max = Math.max(1, ...names.map(n => counts[n].n));
+  $('chartEmpty').hidden = names.length > 0;
+  $('chart').innerHTML = names.map(n => '<div class="crow' + (counts[n].bad ? ' bad' : '') + '"><b>' + esc(n) + ' <small style="font-weight:400;color:var(--soft)">' + counts[n].what + '</small></b><span class="track" aria-hidden="true"><i style="width:' + (counts[n].n / max * 100) + '%"></i></span><span>' + counts[n].n + '</span></div>').join('');
+  drawMap(rows); drawList(rows);
+}
+let map = null, layer = null;
+function drawMap(rows) {
+  const placed = rows.filter(x => isAnimal(x) && x.lat !== '' && isFinite(x.lat) && isFinite(x.lon));
+  if (typeof L === 'undefined') { $('map').hidden = true; $('mapNote').textContent = 'The map needs internet. Each sighting below has a map link.'; return; }
+  if (!map) {
+    map = L.map('map', {scrollWheelZoom: false}).setView([37.35, -121.95], 10);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'}).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+  layer.clearLayers();
+  placed.slice(0, 500).forEach(x => L.circleMarker([x.lat, x.lon], {radius: 8, color: '#fff', weight: 2, fillOpacity: .9, fillColor: x.kind === 'invasive' ? '#d6262f' : '#1e8a4c'})
+    .bindPopup('<b>' + esc(x.species) + '</b><br>' + esc(x.date + ' ' + x.time) + '<br>' + esc(x.confidence) + '% sure<br>' + esc(describe(x))).addTo(layer));
+  if (placed.length) map.fitBounds(L.latLngBounds(placed.map(x => [x.lat, x.lon])).pad(0.2), {maxZoom: 17});
+  $('mapNote').textContent = placed.length ? placed.length + ' sightings with a place.' : 'No sightings with a place for these choices. The camera phone needs location turned on.';
+}
+function drawList(rows) {
+  const list = rows.slice(0, shown);
+  $('listEmpty').hidden = list.length > 0;
+  $('moreBar').hidden = rows.length <= shown;
+  $('moreNote').textContent = 'Showing ' + list.length + ' of ' + rows.length + '.';
+  $('list').innerHTML = list.map((x, i) => {
+    const place = x.lat !== '' && x.lat !== undefined ? '<a href="https://www.google.com/maps?q=' + encodeURIComponent(x.lat + ',' + x.lon) + '" target="_blank" rel="noopener">Map</a>' : 'No place';
+    const local = typeof x.thumb === 'string' && x.thumb.startsWith('data:image/jpeg') ? x.thumb : '';
+    const pic = local ? '<img alt="' + esc(x.species) + '" src="' + esc(local) + '" data-i="' + i + '">' :
+      x.photo ? (photos.has(x.photo) ? '<img alt="' + esc(x.species) + '" src="' + esc(photos.get(x.photo)) + '" data-i="' + i + '">' : '<span data-photo="' + esc(x.photo) + '" data-i="' + i + '">Loading photo...</span>') : '<span>No photo</span>';
+    const tag = describe(x);
+    return '<article class="sight ' + x.kind + '"><div class="pic">' + pic + '</div><div class="txt"><span class="tag k">' + tag + '</span>' + (x.emailed === 'yes' ? '<span class="tag">Emailed</span>' : '') +
+      '<b>' + esc(x.species) + '</b>' + esc(x.date + ' ' + x.time) + (x.camera ? ' · ' + esc(x.camera) : '') + '<br>' + esc(x.confidence) + '% sure · ' + place + '</div></article>';
+  }).join('');
+  photoLine = [...$('list').querySelectorAll('[data-photo]')];
+  for (let k = 0; k < 3; k++) nextPhoto(list);
+}
+// Photos live in the Drive Sightings folder. We fetch three at a time and remember them.
+let photoLine = [], photoBusy = 0;
+async function nextPhoto(list) {
+  if (photoBusy >= 3) return;
+  const el = photoLine.shift(); if (!el) return;
+  photoBusy++;
+  const id = el.dataset.photo, i = +el.dataset.i;
+  try {
+    if (!photos.has(id)) photos.set(id, (await Falcon.ask('photo', {id})).photo);
+    if (el.isConnected) el.outerHTML = '<img alt="' + esc(list[i].species) + '" src="' + esc(photos.get(id)) + '" data-i="' + i + '">';
+  } catch (e) { if (el.isConnected) el.textContent = 'Photo not found'; }
+  photoBusy--; nextPhoto(list);
+}
+['when', 'show', 'species', 'camera'].forEach(id => $(id).addEventListener('change', () => { shown = 60; draw(); }));
+$('source').addEventListener('change', () => { shown = 60; fetchSightings(); });
+$('refresh').addEventListener('click', () => { fetchSightings(); refreshBrainList(); });
+$('more').addEventListener('click', () => { shown += 60; draw(); });
+$('list').addEventListener('click', e => {
+  const img = e.target.closest('img[data-i]'); if (!img) return;
+  const x = picked()[+img.dataset.i]; if (!x) return;
+  $('bigImg').src = img.src; $('bigImg').alt = x.species;
+  $('bigText').textContent = x.species + ', ' + x.date + ' ' + x.time + ', ' + x.confidence + '% sure' + (x.brain ? ', brain: ' + x.brain : '') + (x.camera ? ', camera: ' + x.camera : '') + '.';
+  $('big').showModal();
+});
+$('bigClose').addEventListener('click', () => $('big').close());
+setInterval(() => { if (!document.hidden && !checking) fetchSightings(true); }, 60000);
+
+fillForm();
+$('source').value = Falcon.teamReady() ? 'sheet' : 'device';
+fetchSightings();
+if (Falcon.teamReady()) { refreshBrainList(); Falcon.ask('incoming', {limit: 1}).then(d => { $('waiting').textContent = d.waiting; }).catch(() => {}); }
+}
+</script>
+</body>
+</html>

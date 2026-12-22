@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0b0f">
+<title>Falcon Eye</title>
+<meta name="claude:search" content="Falcon Eye: the robot part of a FIRST LEGO League invasive species spotter. A phone rides on a LEGO robot as its camera. It takes a photo on a timer and sends it, with the time and place, to the team's Google Drive, where Falcon Brain checks it for invasive plants and animals such as red-eared sliders. Photos wait on the phone when there is no signal.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0f;--panel:#16161d;--line:#2a2a35;--ink:#f3f1ec;--soft:#a5a3ad;--orange:#ff7a1a;--red:#ff2d3a;--green:#2fd27a;--blue:#4ab3ff}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif}
+h1,h2,h3,.hud{font-family:"Chakra Petch",system-ui,sans-serif;letter-spacing:.04em}
+a{color:var(--orange)}
+.bar{display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));border-bottom:1px solid var(--line);flex-wrap:wrap}
+.bar svg{width:34px;height:34px;flex:none}
+.bar h1{font-size:22px;margin:0;text-transform:uppercase}
+.bar .brainchip{margin-left:auto;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;max-width:100%}
+.bar .brainchip b{color:var(--orange)}
+.bar a{font-size:14px;color:var(--soft);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px}
+main{max-width:900px;margin:0 auto;padding:12px}
+.eye{position:relative;background:#000;border:2px solid var(--line);border-radius:18px;aspect-ratio:4/3;overflow:hidden;display:grid;place-items:center;text-align:center;color:var(--soft)}
+.eye video,.eye img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.eye .hint{padding:20px;max-width:30ch;font-size:18px}
+/* Crosshair corners, so it looks like a robot's eye. */
+.eye::before{content:"";position:absolute;inset:14px;z-index:2;pointer-events:none;--o:var(--orange);background:
+ linear-gradient(var(--o),var(--o)) top left/40px 3px no-repeat,linear-gradient(var(--o),var(--o)) top left/3px 40px no-repeat,
+ linear-gradient(var(--o),var(--o)) top right/40px 3px no-repeat,linear-gradient(var(--o),var(--o)) top right/3px 40px no-repeat,
+ linear-gradient(var(--o),var(--o)) bottom left/40px 3px no-repeat,linear-gradient(var(--o),var(--o)) bottom left/3px 40px no-repeat,
+ linear-gradient(var(--o),var(--o)) bottom right/40px 3px no-repeat,linear-gradient(var(--o),var(--o)) bottom right/3px 40px no-repeat}
+.count{position:absolute;right:14px;top:14px;z-index:3;background:#000c;border:1px solid var(--orange);color:var(--orange);border-radius:10px;padding:4px 10px;font:700 18px "Chakra Petch",sans-serif}
+.snap{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}
+.snap.on{animation:snap .5s ease-out}
+@keyframes snap{0%{opacity:.9}100%{opacity:0}}
+.result{position:absolute;left:0;right:0;bottom:0;z-index:3;padding:12px 16px;background:linear-gradient(transparent,#000d 35%);text-align:left}
+.result b{display:block;font:700 clamp(24px,6vw,38px)/1.1 "Chakra Petch",sans-serif}
+.result span{font-size:15px;color:#e6e4df}
+.result .tag{display:inline-block;font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;border-radius:6px;padding:2px 8px;margin-bottom:4px;background:#333;color:#fff}
+.result.invasive .tag{background:var(--red)}.result.animal .tag{background:var(--green);color:#000}
+.alarm{position:fixed;inset:0;z-index:20;background:var(--red);color:#fff;display:grid;place-items:center;text-align:center;padding:24px}
+.alarm b{font:700 clamp(38px,11vw,80px)/1 "Chakra Petch",sans-serif;display:block;margin:10px 0}
+.alarm span{font-size:20px}
+.alarm button{margin-top:20px}
+.controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:center;margin:16px 0}
+.go{width:132px;height:132px;border-radius:50%;border:6px solid #000;outline:4px solid var(--green);background:var(--green);color:#000;font:700 26px "Chakra Petch",sans-serif;cursor:pointer;text-transform:uppercase}
+.go.stop{background:var(--red);outline-color:var(--red);color:#fff}
+.go:focus-visible{outline-color:#fff}
+.go:disabled{opacity:.5}
+.dials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dial{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.dial small{display:block;color:var(--soft);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.dial b{font:700 20px "Chakra Petch",sans-serif}
+.dial.red b{color:var(--red)}
+@media(max-width:480px){.controls{grid-template-columns:minmax(0,1fr)}.go{justify-self:center}}
+.b{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.b.hot{border-color:var(--orange);color:var(--orange)}
+label.b input{position:absolute;opacity:0;width:1px;height:1px}
+button:focus-visible,label.b:focus-within,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{color:var(--soft);font-size:14px}
+details.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:4px 16px;margin-top:14px}
+details.panel summary{cursor:pointer;padding:12px 0;font:700 18px "Chakra Petch",sans-serif;text-transform:uppercase}
+form.set{display:grid;gap:14px;padding-bottom:16px}
+form.set label{display:grid;gap:4px;font-weight:600}
+form.set small{font-weight:400;color:var(--soft)}
+input,select{font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0f0f14;color:var(--ink);min-height:44px;width:100%}
+input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--orange)}
+.check{display:flex!important;align-items:center;gap:10px}
+fieldset{border:1px solid var(--line);border-radius:12px}
+dialog{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:360px;background:var(--panel);color:var(--ink)}dialog::backdrop{background:#000a}
+@media(prefers-reduced-motion:reduce){.snap.on{animation:none}}
+</style>
+</head>
+<body>
+<div class="bar">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#000" stroke="#ff7a1a" stroke-width="4"/><path d="M8 32c7-11 15-16 24-16s17 5 24 16c-7 11-15 16-24 16S15 43 8 32z" fill="#f3f1ec"/><circle cx="32" cy="32" r="10" fill="#ff7a1a"/><circle cx="32" cy="32" r="4.5" fill="#000"/></svg>
+  <h1>Falcon Eye</h1>
+  <span class="brainchip">Camera: <b id="camName">Robot phone</b></span>
+  <a href="index.html">Home</a>
+</div>
+<main>
+  <div class="eye" id="eye">
+    <video id="video" playsinline muted hidden></video>
+    <img id="still" alt="Last photo sent" hidden>
+    <div class="snap" id="snap"></div>
+    <div class="count" id="count" hidden></div>
+    <p class="hint" id="hint">Press <b>Start</b> to switch on the robot's eye. Every photo goes to Falcon Brain, which looks for invasive species.</p>
+    <div class="result" id="result" hidden role="status" aria-live="polite"></div>
+  </div>
+
+  <div class="controls">
+    <button class="go" id="goBtn" type="button">Start</button>
+    <div class="dials">
+      <div class="dial"><small>Next photo</small><b id="dNext">Off</b></div>
+      <div class="dial"><small>Sent today</small><b id="dSent">0</b></div>
+      <div class="dial"><small>Waiting to send</small><b id="dWait">0</b></div>
+      <div class="dial"><small>Place</small><b id="dPlace">Not yet</b></div>
+    </div>
+  </div>
+  <p class="note" id="eyeNote" role="status" aria-live="polite"></p>
+  <div class="row">
+    <label class="b">Send a test photo<input type="file" id="photoIn" accept="image/*" capture="environment"></label>
+    <label class="b">Send a saved photo<input type="file" id="pickIn" accept="image/*"></label>
+  </div>
+
+  <details class="panel">
+    <summary>Camera settings</summary>
+    <form class="set" id="setForm">
+      <label>Camera name <small>So Falcon Brain knows which camera took each photo, like "Robot phone" or "Pond camera 1".</small>
+        <input type="text" id="camera" maxlength="30" autocomplete="off"></label>
+      <label>Seconds between photos <small>10 to 300. Each photo is about 50 KB, so every 30 seconds uses about 6 MB of data an hour.</small>
+        <input type="number" id="secs" min="10" max="300" step="5"></label>
+      <label class="check"><input type="checkbox" id="sound"> Click when a photo is taken</label>
+      <p class="note" style="margin:0">The Google Sheet link and team code are in <a href="index.html#setup">Team setup</a> on the home page.</p>
+      <div class="row"><button class="b hot" type="submit">Save settings</button><span class="note" id="setNote"></span></div>
+    </form>
+  </details>
+</main>
+
+<script src="falcon-common.js"></script>
+<script>
+{
+/* ============================================================
+   FALCON EYE: the robot's camera. It does not think; Falcon Brain does.
+   Three parts: EYES (camera and place), SNAP (make a small photo),
+   SEND (post it to our Google Drive, or keep it until there is signal).
+   ============================================================ */
+const {$, esc, settings, update} = Falcon;
+const camera = () => settings.camera || 'Robot phone';
+
+/* ============================================================
+   PART 1: EYES. The camera and the place.
+   ============================================================ */
+let stream = null, timer = null, ticker = null, nextAt = 0, wake = null, spot = null, locWatch = null;
+async function openEyes() {
+  stream = await navigator.mediaDevices.getUserMedia({video: {facingMode: {ideal: 'environment'}}, audio: false});
+  const v = $('video'); v.srcObject = stream; v.hidden = false; $('still').hidden = true; $('hint').hidden = true;
+  await v.play();
+}
+function closeEyes() { if (stream) stream.getTracks().forEach(t => t.stop()); stream = null; $('video').hidden = true; }
+function watchPlace() {
+  if (!navigator.geolocation) { $('dPlace').textContent = 'No GPS'; return; }
+  try {
+    locWatch = navigator.geolocation.watchPosition(
+      p => { spot = {lat: +p.coords.latitude.toFixed(6), lon: +p.coords.longitude.toFixed(6)}; $('dPlace').textContent = '± ' + Math.round(p.coords.accuracy) + ' m'; },
+      () => { $('dPlace').textContent = 'Not allowed'; }, {enableHighAccuracy: true, maximumAge: 10000});
+  } catch (e) { $('dPlace').textContent = 'Not allowed'; }
+}
+
+/* ============================================================
+   PART 2: SNAP. A small JPEG photo (at most 640 pixels wide).
+   ============================================================ */
+let sound = null, shots = 0;
+function wakeSound() { try { sound = sound || new AudioContext(); sound.resume(); } catch (e) {} }
+function click() {
+  if (!settings.sound || !sound) return;
+  try { const o = sound.createOscillator(), g = sound.createGain(); o.frequency.value = 1500; o.connect(g); g.connect(sound.destination);
+    g.gain.setValueAtTime(0.15, sound.currentTime); g.gain.setValueAtTime(0, sound.currentTime + 0.03); o.start(); o.stop(sound.currentTime + 0.06); } catch (e) {}
+}
+function snap(src) {
+  const w = src.videoWidth || src.naturalWidth, h = src.videoHeight || src.naturalHeight, k = Math.min(1, 640 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
+  const now = new Date();
+  shots++;
+  const s = $('snap'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); click();
+  try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
+  return {jpeg: c.toDataURL('image/jpeg', 0.7).split(',')[1], camera: camera(),
+    date: now.toLocaleDateString('en-CA'), time: now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}),
+    lat: spot ? spot.lat : '', lon: spot ? spot.lon : ''};
+}
+
+/* ============================================================
+   PART 3: SEND. Photos wait in a line on the phone and go out oldest first.
+   No signal at the pond? They wait, and go when the signal comes back.
+   ============================================================ */
+const MAX_WAITING = 300;   // about 15 MB on the phone
+let line = [], sending = false, sentToday = {day: '', n: 0};
+try { sentToday = JSON.parse(localStorage.getItem('eyeSentToday') || '{}'); } catch (e) {}
+function countSent(n) {
+  const d = new Date().toLocaleDateString('en-CA');
+  if (sentToday.day !== d) sentToday = {day: d, n: 0};
+  sentToday.n += n; try { localStorage.setItem('eyeSentToday', JSON.stringify(sentToday)); } catch (e) {}
+  $('dSent').textContent = sentToday.n;
+}
+const saveLine = () => Falcon.boxPut('eyeLine', line).catch(() => {});
+function show(html, cls) { const r = $('result'); r.className = 'result ' + (cls || ''); r.innerHTML = html; r.hidden = false; }
+async function queue(photo) {
+  line.push(photo);
+  if (line.length > MAX_WAITING) line.splice(0, line.length - MAX_WAITING);   // phone full: drop the oldest
+  $('dWait').textContent = line.length; await saveLine();
+  show('<span class="tag">Photo ' + shots + '</span><b>Snap!</b><span>Taken at ' + esc(photo.time) + '. Sending...</span>');
+  sendLine();
+}
+async function sendLine() {
+  if (sending || !line.length) return;
+  if (!Falcon.teamReady()) { $('eyeNote').innerHTML = 'Photos are waiting on this phone. Do <a href="index.html#setup">Team setup</a> so they can go to Falcon Brain.'; return; }
+  sending = true;
+  try {
+    while (line.length) {
+      const p = line[0];
+      await Falcon.send({action: 'photo', ...p});
+      line.shift(); countSent(1); await saveLine();
+      $('dWait').textContent = line.length;
+      show('<span class="tag" style="background:var(--green);color:#000">Sent</span><b>Photo sent</b><span>Taken at ' + esc(p.time) + '. Falcon Brain will check it.</span>', 'animal');
+      $('eyeNote').textContent = '';
+    }
+  } catch (e) {
+    const full = /full for today/.test(e.message);
+    $('eyeNote').textContent = full ? 'The helper is full for today, so photos wait on this phone.' : 'No signal or no answer (' + (e.message || e) + '). ' + line.length + ' photos wait on this phone.';
+  } finally { sending = false; $('dWait').textContent = line.length; }
+}
+
+/* ---------- The robot loop ---------- */
+async function startRobot() {
+  wakeSound(); $('eyeNote').textContent = '';
+  try { await openEyes(); }
+  catch (e) { $('eyeNote').textContent = 'The camera is not allowed here. Open Falcon Eye from its own web address in Chrome and allow the camera, or send a saved photo.'; return; }
+  watchPlace();
+  try { wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+  $('goBtn').textContent = 'Stop'; $('goBtn').classList.add('stop');
+  const tick = () => { nextAt = Date.now() + settings.secs * 1000; const v = $('video'); if (v.videoWidth) queue(snap(v)); else sendLine(); };
+  setTimeout(tick, 800);   // give the camera a moment to wake up
+  timer = setInterval(tick, settings.secs * 1000);
+  nextAt = Date.now() + 800;
+  $('count').hidden = false;
+  ticker = setInterval(() => { const left = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000)); $('dNext').textContent = left + ' s'; $('count').textContent = 'NEXT ' + left; }, 500);
+}
+function stopRobot() {
+  clearInterval(timer); clearInterval(ticker); timer = null; closeEyes();
+  if (locWatch !== null) navigator.geolocation.clearWatch(locWatch);
+  try { wake && wake.release(); } catch (e) {}
+  $('goBtn').textContent = 'Start'; $('goBtn').classList.remove('stop'); $('dNext').textContent = 'Off'; $('count').hidden = true;
+}
+
+/* ---------- Buttons ---------- */
+$('goBtn').addEventListener('click', () => timer ? stopRobot() : startRobot());
+function usePhoto(e) {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  wakeSound(); if (!spot) watchPlace();
+  const url = URL.createObjectURL(f), pic = new Image();
+  pic.onload = () => { $('still').src = url; $('still').hidden = false; $('hint').hidden = true; queue(snap(pic)); };
+  pic.onerror = () => show('<b>Not a picture</b><span>Try a JPG or PNG photo.</span>');
+  pic.src = url;
+}
+['photoIn', 'pickIn'].forEach(id => $(id).addEventListener('change', usePhoto));
+function fillForm() { $('camera').value = camera(); $('secs').value = settings.secs; $('sound').checked = settings.sound; $('camName').textContent = camera(); }
+$('setForm').addEventListener('submit', e => {
+  e.preventDefault();
+  update({camera: $('camera').value.trim().slice(0, 30) || 'Robot phone', secs: Math.min(300, Math.max(10, +$('secs').value || 30)), sound: $('sound').checked});
+  fillForm(); $('setNote').textContent = 'Saved.' + (timer ? ' Stop and start the robot to use the new timing.' : '');
+});
+window.addEventListener('online', sendLine);
+setInterval(sendLine, 60000);   // try waiting photos again every minute
+
+fillForm(); countSent(0);
+if (!Falcon.teamReady()) $('eyeNote').innerHTML = 'Team setup is not done on this phone yet, so photos will wait here. <a href="index.html#setup">Team setup</a>';
+Falcon.boxGet('eyeLine').then(l => { line = Array.isArray(l) ? l : []; $('dWait').textContent = line.length; sendLine(); }).catch(() => {});
+}
+</script>
+</body>
+</html>

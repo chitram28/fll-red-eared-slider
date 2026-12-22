@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Falcon team guide</title>
+<meta name="claude:search" content="Team guide for the Falcon invasive species project: how Falcon Teach (teaching), Falcon Eye (the robot's camera) and Falcon Hub (home base that checks photos) work together, how the AI brain decides, how to teach a new species, how to test and iterate, what FIRST LEGO League judges look for, and grown-up setup of the Google Sheet helper.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f1ea;--ink:#16211f;--soft:#5a6764;--line:#ddd6c6;--card:#fff;--eye:#ff7a1a;--coach:#2f8f4e;--nest:#1565c0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:Lexend,system-ui,sans-serif;line-height:1.15;margin:1.4em 0 .4em}
+header{background:#14201e;color:#fff;padding:18px 16px}
+header div{max-width:820px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{margin:0;font-size:32px;flex:1}
+header a{color:#fff;text-decoration:none;font-weight:600;background:#ffffff26;border-radius:999px;padding:6px 14px}
+main{max-width:820px;margin:0 auto;padding:8px 16px 60px}
+a{color:#0d5c8f}
+li{margin:.3em 0}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media(max-width:640px){.three{grid-template-columns:minmax(0,1fr)}}
+.three div{background:var(--card);border:1px solid var(--line);border-top:6px solid;border-radius:12px;padding:10px 12px}
+.three b{display:block;font-family:Lexend,sans-serif;font-size:19px}
+.cmp{display:grid;gap:8px}
+.cmp div{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:10px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.cmp .pick{border:2px solid var(--coach)}
+@media(max-width:560px){.cmp div{grid-template-columns:minmax(0,1fr)}}
+.box{background:#fff7e0;border:1px solid #f0d98c;border-radius:12px;padding:12px 14px}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;overflow-x:auto;max-height:420px}
+code{overflow-wrap:anywhere}
+.b{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border-radius:12px;border:2px solid #14201e;background:#fff;color:#14201e;font:600 16px Inter,sans-serif;cursor:pointer}
+button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
+.note{color:var(--soft);font-size:15px}
+</style>
+</head>
+<body>
+<header><div><h1>Falcon team guide</h1><a href="index.html">Home</a></div></header>
+<main>
+  <h2>Three apps, one team</h2>
+  <p>A phone rides on our LEGO robot as its camera. Every 30 seconds it takes a photo. At home base, our brain looks at each photo and asks: "is there an invasive plant or animal here?" If yes, it beeps, shows a red alarm, and emails the place so a grown-up or a wildlife worker can come check. The robot only reports. People decide what to do next.</p>
+  <p>We split the work into three apps, so each one can do its job well:</p>
+  <div class="three">
+    <div style="border-top-color:var(--coach)"><b>1. Falcon Teach</b>We add photos, train a brain, quiz it, and save it in the Brain folder.</div>
+    <div style="border-top-color:var(--eye)"><b>2. Falcon Eye</b>The robot's camera. It only takes photos and sends them. Big buttons, so it works on a moving robot.</div>
+    <div style="border-top-color:var(--nest)"><b>3. Falcon Hub</b>Home base. It checks each photo with the newest brain, raises the alarm, and shows a map, photos and counts.</div>
+  </div>
+  <p>They talk through our Google Drive, like passing notes through a mailbox:</p>
+  <ul>
+    <li><b>Brain folder:</b> Falcon Teach puts each new brain here. Falcon Hub uses the newest one.</li>
+    <li><b>Photos folder:</b> Falcon Eye sends every photo here. Falcon Hub checks them, oldest first. Photos of animals and plants move to the Sightings folder; empty ones go to the trash.</li>
+    <li><b>Google Sheet:</b> Falcon Hub writes one row for each photo it checked: when, where, what, how sure.</li>
+  </ul>
+  <p>A small program in the Google Sheet, the helper, is the mailbox's lock: it only opens for our team code.</p>
+
+  <h3>Why the robot's camera doesn't think</h3>
+  <p>Falcon Eye is a "thin" camera: it only takes photos. That means any camera can be a Falcon Eye, even a tiny ESP32 camera board that costs much less than a phone (our Falcon Eye++). The thinking happens once, in Falcon Hub, with the newest brain.</p>
+  <p>The trade-off: photos are only checked while Falcon Hub is open on a laptop or tablet and checking. Until then they wait in the Photos folder, and the alarm and email come when Falcon Hub catches up. And the robot needs internet to send photos: each one is about 50 KB, so a photo every 30 seconds uses about 6 MB an hour. With no signal, photos wait on the phone and go later.</p>
+
+  <h2>Inside Falcon Hub</h2>
+  <ol>
+    <li><b>Brain:</b> the newest brain from the Brain folder looks at each photo and guesses what is in it.</li>
+    <li><b>Alarm:</b> red screen, beep, and an email with a map link.</li>
+    <li><b>Logbook:</b> every result goes into the Google Sheet.</li>
+    <li><b>Show:</b> counts, a chart for each species, a map, photos, and our brain versions.</li>
+  </ol>
+  <p>In the code, each part has its own labeled section, so each teammate can explain one part.</p>
+
+  <h2>How the brain decides</h2>
+  <p><b>Starter brain (our first try).</b> It uses a ready-made AI model that knows 1,000 everyday things, including several kinds of turtle. If it thinks "turtle", we add our own rule: look for bright red pixels, like the red stripe behind a slider's eye. It only knows turtles, and it is easy to fool. A red flower next to a pond turtle can set it off. That is why we teach our own brain.</p>
+  <p><b>Our taught brain (Falcon Teach).</b> The starter brain already knows how to see shapes, colors and textures. For each photo it makes 1,024 numbers, like a fingerprint of the picture. We then teach a tiny new brain which fingerprints belong to which of our groups. This is called <i>transfer learning</i>. It takes less than a minute, and it is our own work.</p>
+  <p>Good groups to start with:</p>
+  <ol>
+    <li><b>Red-eared slider</b> (invasive): a turtle from the central and southern US, sold as pets and let go in California ponds.</li>
+    <li><b>American bullfrog</b> (invasive): eats native frogs and baby pond turtles.</li>
+    <li><b>An invasive plant</b>, like water hyacinth, giant reed (Arundo), yellow starthistle or pampas grass.</li>
+    <li><b>Native look-alikes</b>: the western pond turtle, native frogs, native plants. We want to protect these, not report them.</li>
+    <li><b>Nothing</b>: water, rocks, logs, mud, sky, our own pond pictures.</li>
+  </ol>
+  <p>For each group, pick what it is (<b>animal, plant or nothing</b>) and whether it is <b>invasive or native</b>. Invasive groups raise the alarm and send the email. Native ones are only written in the logbook, and Nothing means an empty photo. Falcon Hub then says things like "invasive plant" or "native animal", and can show plants or animals only.</p>
+
+  <h2>Teach it a new species (in Falcon Teach)</h2>
+  <ol>
+    <li><b>Make a group.</b> Type the species name and press Add group. Pick animal, plant or nothing, and invasive or native.</li>
+    <li><b>Add photos.</b> Take photos, or add saved ones. At least 10 to try, 20 is good, 50 is great. Mix angles, light, distance and backgrounds. Use your own photos, or ones you are allowed to use (on iNaturalist, look for photos marked CC).</li>
+    <li><b>Add look-alikes and Nothing.</b> Without a Nothing group, the brain always picks some species. Without look-alikes, it may report the good guys.</li>
+    <li><b>Train.</b> The brain hides every 5th photo, learns from the rest, and then quizzes itself on the hidden ones. It shows how many it got right for each group. Then it learns again from all the photos.</li>
+    <li><b>Quiz it.</b> Check photos it has never seen. Write each one in your test table: right, false alarm, or missed.</li>
+    <li><b>Make it better.</b> If one group gets mixed up, add more and different photos to it and train again. Tap a photo to remove a bad one.</li>
+    <li><b>Send it to Falcon Hub.</b> Give the brain a name, like "Sliders v2", and press Send to Falcon Hub. It goes into the Brain folder, and Falcon Hub uses it for the next photos. Falcon Hub lists every version.</li>
+  </ol>
+
+  <h2>Why we picked a brain we teach ourselves</h2>
+  <div class="cmp">
+    <div class="pick"><b>Teaching it in Falcon Teach (our pick)</b><span>Free, runs in our own browser, needs no secret password, and it is our own work. It can learn the difference between an invasive species and a native look-alike if we give it good photos.</span></div>
+    <div><b>Teachable Machine website</b><span>The same idea on Google's website. Falcon Hub can still use a brain made there (Grown-up setup D).</span></div>
+    <div><b>Picture-tagging websites</b><span>Services like Google Cloud Vision say "turtle" but usually not which kind. They need a billing account and a secret key.</span></div>
+    <div><b>Chatbot AI that looks at photos</b><span>Very good at naming species without training, but it costs money per photo, needs a secret key kept on a server, and the judges would see someone else's brain, not ours.</span></div>
+  </div>
+
+  <h2>Test it and make it better</h2>
+  <p>Keep a test table: for each brain version, count how many test photos it got right, how many false alarms, and how many invasive ones it missed. Change one thing at a time (more photos, better lighting, a higher "how sure" number) and test again. Falcon Hub's brain versions and species counts help tell this story.</p>
+  <ol>
+    <li>Version 1: starter brain plus red-pixel rule (turtles only).</li>
+    <li>Version 2: our first taught brain with sliders, look-alikes and Nothing.</li>
+    <li>Version 3 and up: new species, more photos, and what you changed after feedback from experts, teachers and other teams.</li>
+  </ol>
+
+  <h2>What the judges look for, and where this helps</h2>
+  <ul>
+    <li><b>Identify</b>: explain why invasive species like red-eared sliders are a problem in California, using several sources (books, websites, an expert you interview).</li>
+    <li><b>Design</b>: show the three apps and who built which part: Teach, Eye, Hub, the helper, the robot body.</li>
+    <li><b>Create</b>: demo the robot, teach it a species live in Falcon Teach, and show the sighting pop up in Falcon Hub.</li>
+    <li><b>Iterate</b>: show your test table and brain versions, and what you changed after sharing it with people.</li>
+    <li><b>Communicate</b>: tell the story clearly and with pride. Let every teammate speak.</li>
+  </ul>
+
+  <h2>Practice questions</h2>
+  <ul>
+    <li>How does the robot know it is a red-eared slider and not a native turtle?</li>
+    <li>How would you teach it a new invasive species?</li>
+    <li>Why did you make three apps instead of one? Why doesn't the robot's camera think for itself?</li>
+    <li>What happens when it is wrong? How did you make it wrong less often?</li>
+    <li>Why does the robot only report, and not remove the invasive species itself?</li>
+    <li>Who did you share it with, and what did you change because of them?</li>
+  </ul>
+
+  <h2 id="helper">Grown-up setup</h2>
+  <h3>A. The Google Sheet helper (first time)</h3>
+  <ol>
+    <li>Make a new Google Sheet. Open Extensions, then Apps Script.</li>
+    <li>Delete what is there and paste the helper code below. At the top, put the alert address in the allowed list and change the team code to a secret word only your team knows.</li>
+    <li>Pick <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks to allow the Sheet, Drive and email. Allow it. This makes a Drive folder called "Falcon Eye team files" with three folders inside: Brain, Photos and Sightings.</li>
+    <li>Press Deploy, New deployment, type Web app. Execute as: Me. Who has access: Anyone. Press Deploy.</li>
+    <li>Copy the web app link (it ends in /exec).</li>
+  </ol>
+  <h3>B. Already have the old helper? Update it</h3>
+  <div class="box">
+    <ol style="margin:0">
+      <li>In Apps Script, copy your current allowed email list and team code somewhere safe.</li>
+      <li>Replace all the code with the helper code below, and put your allowed list and team code back at the top.</li>
+      <li>Pick <b>setup</b> and press <b>Run</b>, and allow Google Drive when asked. (The new helper keeps photos and brains in Drive.)</li>
+      <li>Press Deploy, Manage deployments, the pencil, Version: <b>New version</b>, then Deploy. The /exec link stays the same, so the phones keep working.</li>
+    </ol>
+  </div>
+  <p class="note">The helper ignores anything without the team code. It sends at most one alert email every 30 minutes and 5 a day, only to the allowed list, takes at most 3,000 photos and writes at most 3,000 rows a day, and saves at most 30 brains a day. Change those numbers at the top of the helper code. It only hands out files from its own two folders. Anyone with the link and the team code can see the sightings, so keep the code secret.</p>
+  <div class="row"><button class="b" type="button" id="copyCode">Copy helper code</button> <span class="note" id="codeNote"></span></div>
+  <pre id="helperCode">Loading the helper code... If it doesn't show, open robot-helper.gs in this folder.</pre>
+  <h3>C. Team setup on each phone and computer</h3>
+  <p>On the <a href="index.html#setup">home page</a>, paste the /exec link and the team code, and press Save and test. Do this once on the robot's phone, and once on each computer that runs Falcon Teach or Falcon Hub.</p>
+  <h3>D. Optional: a brain made in Teachable Machine</h3>
+  <ol>
+    <li>Open <a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener">Teachable Machine</a> and pick Image project, Standard image model. Make groups, add photos, press Train.</li>
+    <li>Press Export model, choose Upload my model, and copy the shareable link.</li>
+    <li>In Falcon Hub, open Checking settings, paste the link, press Save settings, then pick Teachable Machine brain. Tick the invasive groups.</li>
+  </ol>
+  <h3>E. Run it</h3>
+  <ol>
+    <li><b>Robot:</b> open Falcon Eye in Chrome on the robot's phone, from this website's own address (not a preview), and allow the camera and location. Give the camera a name in Camera settings. Press Start. The screen stays on, so keep the phone charged.</li>
+    <li><b>Home base:</b> open Falcon Hub on a laptop or tablet and press Start checking. Keep it open while the robot runs; it checks new photos every 15 seconds. The first time, it downloads the starter brain (about 17 MB).</li>
+  </ol>
+  <p>Photos and groups you teach in Falcon Teach stay in that browser. Send the brain to the Brain folder, or download a brain file, now and then to keep a copy.</p>
+  <h3>F. Optional: an ESP32 camera (Falcon Eye++)</h3>
+  <p>Any camera that can send an HTTPS POST can be a Falcon Eye. It sends this text to the /exec link: <code>{"action":"photo","code":"our team code","camera":"ESP32 pond 1","lat":37.35,"lon":-121.95,"jpeg":"the JPEG as base64"}</code>. Keep the photo under about 250 KB (640 x 480 is plenty). Google answers with a redirect; the photo is already saved by then, so the camera doesn't need to follow it. Falcon Hub checks these photos just like the phone's.</p>
+</main>
+<script>
+fetch('robot-helper.gs').then(r => r.ok ? r.text() : Promise.reject()).then(t => { document.getElementById('helperCode').textContent = t; }).catch(() => {});
+document.getElementById('copyCode').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('helperCode').textContent); document.getElementById('codeNote').textContent = 'Copied.'; }
+  catch (e) { document.getElementById('codeNote').textContent = 'Select the code and copy it by hand.'; }
+});
+</script>
+</body>
+</html>
