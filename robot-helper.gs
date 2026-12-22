@@ -1,4 +1,4 @@
-// TURTLE SPOTTER HELPER
+// FALCON EYE HELPER (it started as the Turtle Spotter)
 // This little program lives inside a Google Sheet.
 // The robot's phone sends it each result. It writes a row in the sheet,
 // and when the robot sees an invasive species (like a red-eared slider) it sends an email with the place.
