@@ -3,7 +3,7 @@
 // between our three apps:
 //   Falcon Teach  -> saves each brain we teach into the "Brain" folder in Drive.
 //   Falcon Eye    -> the robot's camera. It only takes photos and sends them here.
-//                    They wait in the "Photos" folder.
+//                    They wait in the "Photos" folder, inside the "Sightings" folder.
 //   Falcon Hub    -> picks up the newest brain, checks each waiting photo, and sends
 //                    back what it saw. We write a row in the "Log" tab, keep photos of
 //                    animals and plants in the "Sightings" folder, and email an alert for an
@@ -22,13 +22,18 @@ const MAX_EMAILS_PER_DAY = 5;                      // and never more than 5 a da
 const MAX_ROWS_PER_DAY = 3000;                     // a photo every 30 seconds for a whole day is about 2,880
 const MAX_UPLOADS_PER_DAY = 3000;                  // photos the cameras may send each day
 const MAX_BRAINS_PER_DAY = 30;                     // brains saved from Falcon Teach each day
-const FOLDER_NAME = 'Falcon Eye team files';       // made in our Google Drive the first time
+// Our Drive folders. Paste each folder's id between the quotes: it is the long code at the end of the
+// folder's web address (drive.google.com/drive/folders/THE-ID). Leave one empty and the helper makes it for us.
+const BRAIN_FOLDER_ID = '';                        // Falcon Teach saves brains here; Falcon Hub picks the newest
+const SIGHTINGS_FOLDER_ID = '';                    // photos of animals and plants are kept here
+// Photos from the cameras wait in a folder called "Photos", which the helper makes inside the Sightings folder.
+const FOLDER_NAME = 'Falcon Eye team files';       // only made if a folder id above is empty
 
 // Press Run on this one once after pasting. Google asks us to allow the Sheet, Drive and email.
 function setup() {
   logTab();
   const f = folders();
-  Logger.log('Ready. Team folder: ' + f.top.getUrl());
+  Logger.log('Ready. Brain folder: ' + f.brains.getName() + '. Sightings folder: ' + f.photos.getName() + ', with ' + f.incoming.getName() + ' inside.');
 }
 
 // ---------- Things sent to us (photos, results, brains) ----------
@@ -98,13 +103,29 @@ function bump(memory, key) { memory.setProperty(key, String(count(memory, key) +
 // ---------- Our Drive folders ----------
 function folders() {
   const memory = PropertiesService.getScriptProperties();
-  const open = key => { const id = memory.getProperty(key); if (!id) return null; try { const f = DriveApp.getFolderById(id); return f.isTrashed() ? null : f; } catch (e) { return null; } };
-  let top = open('topFolder');
-  if (!top) { top = DriveApp.createFolder(FOLDER_NAME); memory.setProperty('topFolder', top.getId()); }
-  const sub = (key, name) => { let f = open(key); if (!f) { f = top.createFolder(name); memory.setProperty(key, f.getId()); } return f; };
-  return {top: top, brains: sub('brainFolder', 'Brain'), incoming: sub('incomingFolder', 'Photos'), photos: sub('sightingsFolder', 'Sightings')};
+  const byId = id => { try { const f = DriveApp.getFolderById(id); return f.isTrashed() ? null : f; } catch (e) { return null; } };
+  const open = key => { const id = memory.getProperty(key); return id ? byId(id) : null; };
+  // A folder id from the settings at the top. If it is set but can't be opened, stop: never fall back to another folder.
+  const given = (id, what) => {
+    if (!id) return null;
+    const f = byId(id);
+    if (!f) throw new Error('Cannot open the ' + what + ' folder. Check its id at the top of the helper, and that this Google account can edit it.');
+    return f;
+  };
+  let brains = given(BRAIN_FOLDER_ID, 'Brain'), photos = given(SIGHTINGS_FOLDER_ID, 'Sightings');
+  let top = null;
+  if (!brains || !photos) {
+    top = open('topFolder');
+    if (!top) { top = DriveApp.createFolder(FOLDER_NAME); memory.setProperty('topFolder', top.getId()); }
+  }
+  const sub = (parent, key, name) => { let f = open(key); if (!f) { f = parent.createFolder(name); memory.setProperty(key, f.getId()); } return f; };
+  brains = brains || sub(top, 'brainFolder', 'Brain');
+  photos = photos || sub(top, 'sightingsFolder', 'Sightings');
+  // The Photos folder (photos waiting to be checked) lives inside the Sightings folder.
+  const incoming = sub(photos, 'incomingFolder:' + photos.getId(), 'Photos');
+  return {top: top, brains: brains, incoming: incoming, photos: photos};
 }
-// Is this file inside one of our folders? We never touch anything else in this Drive.
+// Is this file directly inside one of our folders? We never touch anything else in this Drive.
 function ourFile(id, which) {
   if (!id) return null;
   const f = folders();

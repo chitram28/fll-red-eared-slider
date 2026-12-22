@@ -49,7 +49,7 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   <p>They talk through our Google Drive, like passing notes through a mailbox:</p>
   <ul>
     <li><b>Brain folder:</b> Falcon Teach puts each new brain here. Falcon Hub uses the newest one.</li>
-    <li><b>Photos folder:</b> Falcon Eye sends every photo here. Falcon Hub checks them, oldest first. Photos of animals and plants move to the Sightings folder; empty ones go to the trash.</li>
+    <li><b>Photos folder:</b> Falcon Eye sends every photo here (it sits inside the Sightings folder). Falcon Hub checks them, oldest first. Photos of animals and plants move up into the Sightings folder; empty ones go to the trash.</li>
     <li><b>Google Sheet:</b> Falcon Hub writes one row for each photo it checked: when, where, what, how sure.</li>
   </ul>
   <p>A small program in the Google Sheet, the helper, is the mailbox's lock: it only opens for our passcode, a word our team makes up.</p>
@@ -131,8 +131,9 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   <ol>
     <li>Make a new Google Sheet. Open Extensions, then Apps Script.</li>
     <li>Delete what is there and paste the helper code below. At the top, put the alert address in the allowed list.</li>
+    <li>If you already made a Brain folder and a Sightings folder in this account's Drive, paste each one's id on the BRAIN_FOLDER_ID and SIGHTINGS_FOLDER_ID lines. The id is the long code at the end of the folder's web address, after /folders/. Leave them empty and the helper makes the folders itself.</li>
     <li>Pick a passcode, a word only your team knows. On the site's <a href="index.html#setup">home page</a>, type it in Team setup and press Save and test (the test can't pass until the helper is deployed; that's fine). Copy the hash that appears, and paste it between the quotes on the PASSCODE_HASH line. The helper keeps only this scrambled version, never the passcode, and nothing about it goes on GitHub.</li>
-    <li>Pick <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks to allow the Sheet, Drive and email. Allow it. This makes a Drive folder called "Falcon Eye team files" with three folders inside: Brain, Photos and Sightings.</li>
+    <li>Pick <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks to allow the Sheet, Drive and email. Allow it. This makes the Photos folder inside the Sightings folder (and the Brain and Sightings folders too, if you left their ids empty).</li>
     <li>Press Deploy, New deployment, type Web app. Execute as: Me. Who has access: Anyone. Press Deploy.</li>
     <li>Copy the web app link (it ends in /exec).</li>
   </ol>
