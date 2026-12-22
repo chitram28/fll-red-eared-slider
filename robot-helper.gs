@@ -1,7 +1,7 @@
 // TURTLE SPOTTER HELPER
 // This little program lives inside a Google Sheet.
 // The robot's phone sends it each result. It writes a row in the sheet,
-// and when the robot sees a red-eared slider it sends an email with the place.
+// and when the robot sees an invasive species (like a red-eared slider) it sends an email with the place.
 
 // ---- Settings: change these ----
 const ALLOWED_EMAILS = ['your.email@example.com']; // only these addresses can get alert emails
@@ -38,15 +38,18 @@ function doPost(e) {
     }
     const map = d.lat ? 'https://www.google.com/maps?q=' + d.lat + ',' + d.lon : '';
 
-    // 3. Red-eared slider? Send the alert email, but only if the limits allow it.
+    // 3. Invasive species? Send the alert email, but only if the limits allow it.
+    //    The phone marks a sighting as invasive. Old phones only send the name 'Red-eared slider'.
+    const invasive = d.invasive === true || d.species === 'Red-eared slider';
+    const name = String(d.species || 'invasive species').slice(0, 60);
     let emailed = 'no';
     const emailsToday = Number(memory.getProperty('emailsToday'));
     const lastEmail = Number(memory.getProperty('lastEmail') || 0);
     const waitedLongEnough = Date.now() - lastEmail >= MINUTES_BETWEEN_EMAILS * 60000;
-    if (d.species === 'Red-eared slider' && d.email && ALLOWED_EMAILS.indexOf(d.email) !== -1 &&
+    if (invasive && d.email && ALLOWED_EMAILS.indexOf(d.email) !== -1 &&
         waitedLongEnough && emailsToday < MAX_EMAILS_PER_DAY) {
       const body =
-        'Our robot spotted a red-eared slider!\n\n' +
+        'Our robot spotted an invasive species: ' + name + '!\n\n' +
         'When: ' + d.date + ' ' + d.time + '\n' +
         'Where: ' + (map || 'no location yet') + '\n' +
         'How sure: ' + d.confidence + '%\n' +
@@ -56,7 +59,7 @@ function doPost(e) {
       if (d.photo) {
         options.attachments = [Utilities.newBlob(Utilities.base64Decode(d.photo), 'image/jpeg', 'sighting.jpg')];
       }
-      MailApp.sendEmail(d.email, 'Red-eared slider spotted!', body, options);
+      MailApp.sendEmail(d.email, name + ' spotted!', body, options);
       memory.setProperties({emailsToday: String(emailsToday + 1), lastEmail: String(Date.now())});
       emailed = 'yes';
     }

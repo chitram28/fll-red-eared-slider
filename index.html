@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Turtle Spotter</title>
-<meta name="claude:search" content="A phone web page for a robot that looks for invasive red-eared slider turtles. It takes a photo on a timer or from an uploaded picture, decides whether it shows a red-eared slider, another turtle or no turtle, sounds an alarm, logs each result with time and location, and shows a history table. It includes a team guide for a FIRST LEGO League innovation project, like a wildlife camera trap app.">
+<meta name="claude:search" content="A phone web page for a robot that looks for invasive red-eared slider turtles. It takes a photo on a timer or from an uploaded picture, decides whether it shows a red-eared slider or another invasive species the team trains (like an American bullfrog), a native animal or nothing, sounds an alarm, logs each result with time and location, and shows a history table. It includes a team guide for a FIRST LEGO League innovation project, like a wildlife camera trap app.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -95,7 +95,7 @@ dialog::backdrop{background:#0008}
 <body>
 <header>
   <h1>Turtle Spotter</h1>
-  <p>Our robot's eyes and brain. It looks for invasive red-eared sliders, raises the alarm, and keeps a logbook.</p>
+  <p>Our robot's eyes and brain. It looks for invasive species like red-eared sliders, raises the alarm, and keeps a logbook.</p>
   <nav role="tablist">
     <button role="tab" data-tab="spot" aria-selected="true">Spotter</button>
     <button role="tab" data-tab="hist" aria-selected="false">History</button>
@@ -142,16 +142,17 @@ dialog::backdrop{background:#0008}
 <section id="hist" hidden>
   <div class="stats">
     <div><b id="nAll">0</b>photos checked</div>
-    <div><b id="nTurtle">0</b>turtles</div>
-    <div class="r"><b id="nRes">0</b>red-eared sliders</div>
+    <div><b id="nTurtle">0</b>animals spotted</div>
+    <div class="r"><b id="nRes">0</b>invasive sightings</div>
   </div>
+  <p class="note" id="bySpecies" hidden></p>
   <div class="row" style="margin:0 0 12px">
-    <label class="check"><input type="checkbox" id="onlyTurtles"> Show only turtles</label>
+    <label class="check"><input type="checkbox" id="onlyTurtles"> Show only animals</label>
     <button class="b" id="copyCsv">Copy as spreadsheet text</button>
     <button class="b" id="clearLog">Clear history</button>
   </div>
   <p class="note" id="copyNote"></p>
-  <h3 id="galleryHead" hidden>Turtle photos</h3>
+  <h3 id="galleryHead" hidden>Animal photos</h3>
   <div class="gallery" id="gallery"></div>
   <table class="stack">
     <thead><tr><th>Date</th><th>Time</th><th>Location</th><th>Species</th><th>How sure</th><th>Photo</th></tr></thead>
@@ -170,10 +171,16 @@ dialog::backdrop{background:#0008}
       <input type="url" id="tmUrl" placeholder="https://teachablemachine.withgoogle.com/models/..."></label>
     <label class="b" style="justify-self:start">Or load downloaded brain files<input type="file" id="tmFiles" multiple accept=".json,.bin"></label>
     <p class="note" id="tmNote">Pick all three files together: model.json, metadata.json and weights.bin.</p>
+    <fieldset id="groupsBox" class="card" hidden>
+      <legend><b>Which groups are invasive?</b></legend>
+      <p class="note" style="margin-top:0">Tick every group the robot should raise the alarm and send an email for. Leave native animals and the "nothing" group unticked.</p>
+      <div id="groupsList"></div>
+    </fieldset>
+    <div class="row" style="margin-top:0"><button class="b" type="button" id="loadBrainBtn">Load our brain now</button></div>
     <label>How sure before we believe it (%) <small>The brain must be at least this sure. Higher means fewer false alarms.</small>
       <input type="number" id="sure" min="30" max="99"></label>
     <label class="check"><input type="checkbox" id="sound"> Play alarm sound</label>
-    <label>Alert email address <small>Where the "red-eared slider spotted" email goes. Also add it to the helper code's allowed list.</small>
+    <label>Alert email address <small>Where the "invasive species spotted" email goes. Also add it to the helper code's allowed list.</small>
       <input type="email" id="email" placeholder="name@example.com"></label>
     <label>Minutes between alert emails <small>So one turtle sitting still doesn't send an email every photo.</small>
       <input type="number" id="emailGap" min="5" max="240"></label>
@@ -188,7 +195,7 @@ dialog::backdrop{background:#0008}
 
 <section id="guide" class="guide" hidden>
   <h2 style="margin-top:0">How our Turtle Spotter works</h2>
-  <p>A phone rides on our robot. Every 30 seconds it takes a photo, asks its brain "is there a turtle, and is it a red-eared slider?", and writes down the answer with the time and place. If it finds a red-eared slider, it beeps, shows a red alarm, and emails the location so a grown-up or a wildlife worker can come check. The robot only reports. People decide what to do with the turtle.</p>
+  <p>A phone rides on our robot. Every 30 seconds it takes a photo, asks its brain "is there an invasive animal here, like a red-eared slider?", and writes down the answer with the time and place. If it finds an invasive species, it beeps, shows a red alarm, and emails the location so a grown-up or a wildlife worker can come check. The robot only reports. People decide what to do with the turtle.</p>
   <div class="parts">
     <div><b>1. Eyes</b>The phone camera takes a picture on a timer.</div>
     <div><b>2. Brain</b>A small AI model looks at the picture and guesses what is in it.</div>
@@ -200,13 +207,26 @@ dialog::backdrop{background:#0008}
 
   <h3>How the brain decides</h3>
   <p><b>Starter brain (our first try).</b> It uses a ready-made AI model that knows 1,000 everyday things, including several kinds of turtle. If it thinks "turtle", we add our own rule: look for bright red pixels, like the red stripe behind a slider's eye. It is easy to fool. A red flower next to a pond turtle can set it off. That is why we train our own brain.</p>
-  <p><b>Our trained brain (Teachable Machine).</b> We teach it ourselves with example photos in three groups:</p>
+  <p><b>Our trained brain (Teachable Machine).</b> We teach it ourselves with example photos, one group for each thing it should know. For example:</p>
   <ol>
-    <li><b>Red-eared slider</b>: many photos, different angles, wet and dry, near and far.</li>
-    <li><b>Other turtle</b>: especially the native western pond turtle, which we want to protect, not report.</li>
-    <li><b>No turtle</b>: water, rocks, logs, ducks, plants, our own pond pictures.</li>
+    <li><b>Red-eared slider</b> (invasive): many photos, different angles, wet and dry, near and far.</li>
+    <li><b>American bullfrog</b> (invasive): another pond invader that eats native frogs and baby pond turtles.</li>
+    <li><b>Native animal</b>: especially the western pond turtle and native frogs, which we want to protect, not report.</li>
+    <li><b>Nothing</b>: water, rocks, logs, ducks, plants, our own pond pictures.</li>
   </ol>
-  <p>Name the groups exactly like that. The page treats a group with "slider" in its name as the invasive one, and a group with "turtle" in its name as another turtle. Aim for at least 50 photos per group. Keep some photos aside that the brain never saw, and test it on those.</p>
+  <p>In Settings, tick the groups that are invasive. Those raise the alarm and send the email. The others are only written in the logbook. A group whose name starts with "No" or says "Nothing" means nothing is there. The History tab counts how many of each species the robot saw.</p>
+
+  <h3>Teach it a new species</h3>
+  <p>The starter brain only knows 1,000 everyday things. To find an invasive species it doesn't know, like the red swamp crayfish or New Zealand mud snail, teach our own brain:</p>
+  <ol>
+    <li><b>Collect photos.</b> At least 50 of the new species, more is better. Mix angles, light, distance, wet and dry, and the pond background. Use your own photos, or photos you are allowed to use (on iNaturalist, look for ones marked CC).</li>
+    <li><b>Collect look-alikes.</b> Photos of native animals it could be mixed up with, for the "Native animal" group. This is how it learns not to report the good guys.</li>
+    <li><b>Keep the "Nothing" group.</b> Empty water, rocks, plants. Without it, the brain always picks some animal.</li>
+    <li><b>Hold back test photos.</b> Put about 1 photo in 5 in a separate folder and never give them to Teachable Machine. They are your test.</li>
+    <li><b>Train.</b> Add a new group in Teachable Machine named after the species, add its photos, press Train, then export the brain as in Grown-up setup A.</li>
+    <li><b>Tick it.</b> Load the new brain in Settings and tick the new group as invasive.</li>
+    <li><b>Test.</b> Use "Pick a saved photo" on each held-back photo and write in your test table: right, false alarm, or missed.</li>
+  </ol>
 
   <h3>Why we picked a brain we train ourselves</h3>
   <div class="cmp">
@@ -227,7 +247,7 @@ dialog::backdrop{background:#0008}
   <ul>
     <li><b>Identify</b>: explain why red-eared sliders are a problem in California, using several sources (books, websites, an expert you interview).</li>
     <li><b>Design</b>: show your plan and who built which part: eyes, brain, alarm, logbook, history, robot body.</li>
-    <li><b>Create</b>: demo the robot, show the brain's three photo groups, and explain each part in detail.</li>
+    <li><b>Create</b>: demo the robot, show the brain's photo groups, and explain each part in detail.</li>
     <li><b>Iterate</b>: show your test table and what you changed after sharing it with people.</li>
     <li><b>Communicate</b>: tell the story clearly and with pride. Let every teammate speak.</li>
   </ul>
@@ -235,6 +255,7 @@ dialog::backdrop{background:#0008}
   <h3>Practice questions</h3>
   <ul>
     <li>How does the robot know it is a red-eared slider and not a native turtle?</li>
+    <li>How would you teach it a new invasive species?</li>
     <li>What happens when it is wrong? How did you make it wrong less often?</li>
     <li>Why does the robot only report, and not catch the turtle?</li>
     <li>Who did you share it with, and what did you change because of them?</li>
@@ -244,9 +265,10 @@ dialog::backdrop{background:#0008}
   <h3>A. Train the brain</h3>
   <ol>
     <li>Open <a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener">Teachable Machine</a> and pick Image project, Standard image model.</li>
-    <li>Make the three groups above and add photos. Press Train.</li>
+    <li>Make the groups above and add photos. Press Train.</li>
     <li>Press Export model, choose Upload my model, and copy the shareable link.</li>
-    <li>Paste it in Settings under "Our brain's link" and choose "Our trained brain". On this preview page, use "Download my model" instead and load the three files.</li>
+    <li>Paste it in Settings under "Our brain's link" and press "Load our brain now". On this preview page, use "Download my model" instead and load the three files.</li>
+    <li>Tick the invasive groups under "Which groups are invasive?". Each time you add a group and train again, export again and load the new brain.</li>
   </ol>
   <h3>B. Google Sheet log and alert email</h3>
   <ol>
@@ -260,7 +282,7 @@ dialog::backdrop{background:#0008}
   <pre id="helperCode">// TURTLE SPOTTER HELPER
 // This little program lives inside a Google Sheet.
 // The robot&#x27;s phone sends it each result. It writes a row in the sheet,
-// and when the robot sees a red-eared slider it sends an email with the place.
+// and when the robot sees an invasive species (like a red-eared slider) it sends an email with the place.
 
 // ---- Settings: change these ----
 const ALLOWED_EMAILS = [&#x27;your.email@example.com&#x27;]; // only these addresses can get alert emails
@@ -297,15 +319,18 @@ function doPost(e) {
     }
     const map = d.lat ? &#x27;https://www.google.com/maps?q=&#x27; + d.lat + &#x27;,&#x27; + d.lon : &#x27;&#x27;;
 
-    // 3. Red-eared slider? Send the alert email, but only if the limits allow it.
+    // 3. Invasive species? Send the alert email, but only if the limits allow it.
+    //    The phone marks a sighting as invasive. Old phones only send the name &#x27;Red-eared slider&#x27;.
+    const invasive = d.invasive === true || d.species === &#x27;Red-eared slider&#x27;;
+    const name = String(d.species || &#x27;invasive species&#x27;).slice(0, 60);
     let emailed = &#x27;no&#x27;;
     const emailsToday = Number(memory.getProperty(&#x27;emailsToday&#x27;));
     const lastEmail = Number(memory.getProperty(&#x27;lastEmail&#x27;) || 0);
     const waitedLongEnough = Date.now() - lastEmail &gt;= MINUTES_BETWEEN_EMAILS * 60000;
-    if (d.species === &#x27;Red-eared slider&#x27; &amp;&amp; d.email &amp;&amp; ALLOWED_EMAILS.indexOf(d.email) !== -1 &amp;&amp;
+    if (invasive &amp;&amp; d.email &amp;&amp; ALLOWED_EMAILS.indexOf(d.email) !== -1 &amp;&amp;
         waitedLongEnough &amp;&amp; emailsToday &lt; MAX_EMAILS_PER_DAY) {
       const body =
-        &#x27;Our robot spotted a red-eared slider!\n\n&#x27; +
+        &#x27;Our robot spotted an invasive species: &#x27; + name + &#x27;!\n\n&#x27; +
         &#x27;When: &#x27; + d.date + &#x27; &#x27; + d.time + &#x27;\n&#x27; +
         &#x27;Where: &#x27; + (map || &#x27;no location yet&#x27;) + &#x27;\n&#x27; +
         &#x27;How sure: &#x27; + d.confidence + &#x27;%\n&#x27; +
@@ -315,7 +340,7 @@ function doPost(e) {
       if (d.photo) {
         options.attachments = [Utilities.newBlob(Utilities.base64Decode(d.photo), &#x27;image/jpeg&#x27;, &#x27;sighting.jpg&#x27;)];
       }
-      MailApp.sendEmail(d.email, &#x27;Red-eared slider spotted!&#x27;, body, options);
+      MailApp.sendEmail(d.email, name + &#x27; spotted!&#x27;, body, options);
       memory.setProperties({emailsToday: String(emailsToday + 1), lastEmail: String(Date.now())});
       emailed = &#x27;yes&#x27;;
     }
@@ -346,10 +371,14 @@ function doPost(e) {
 
 const $ = id => document.getElementById(id);
 const RES = 'Red-eared slider', OTHER = 'Other turtle', NONE = 'No turtle', UNSURE = 'Not sure';
+// Every result has a "kind": invasive (raise the alarm), animal (seen, but not invasive), none (nothing there) or unsure.
+// Old logbook rows have no kind, so we work it out from the species name.
+const kindOf = x => x.kind || (x.species === RES ? 'invasive' : x.species === OTHER ? 'animal' : x.species === UNSURE ? 'unsure' : 'none');
+const isAnimal = x => kindOf(x) === 'invasive' || kindOf(x) === 'animal';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 /* ---------- SETTINGS: remembered on this phone ---------- */
-const DEFAULTS = {secs: 30, brain: 'starter', tmUrl: '', sure: 70, sound: true, email: '', emailGap: 30, sheetUrl: '', code: ''};
+const DEFAULTS = {secs: 30, brain: 'starter', tmUrl: '', sure: 70, sound: true, email: '', emailGap: 30, sheetUrl: '', code: '', tmLabels: [], invasive: {}};
 let settings = {...DEFAULTS};
 try { settings = {...DEFAULTS, ...JSON.parse(localStorage.getItem('spotterSettings') || '{}')}; } catch (e) {}
 function saveSettings() { try { localStorage.setItem('spotterSettings', JSON.stringify(settings)); } catch (e) {} }
@@ -445,25 +474,44 @@ async function askStarterBrain(pic, src) {
   const red = redShare(src);
   // "why" tells us what the brain saw, so we can find out why it was right or wrong.
   const why = 'Turtle score ' + Math.round(turtle * 100) + '% (needs ' + TURTLE_MIN * 100 + '%). Red pixels ' + (red * 100).toFixed(2) + '% (needs ' + (RED_SHARE_MIN * 100).toFixed(2) + '%).';
-  if (turtle < TURTLE_MIN) return {species: NONE, sure: 1 - turtle, why};
-  if (red >= RED_SHARE_MIN) return {species: RES, sure: turtle, why};
-  return {species: OTHER, sure: turtle, why};
+  if (turtle < TURTLE_MIN) return {species: NONE, kind: 'none', sure: 1 - turtle, why};
+  if (red >= RED_SHARE_MIN) return {species: RES, kind: 'invasive', sure: turtle, why};
+  return {species: OTHER, kind: 'animal', sure: turtle, why};
 }
 
+// Our trained brain can know any groups the team made: sliders, bullfrogs, native turtles, "nothing"...
+// A group name that starts with "No" or "Not", or says nothing, empty or background, means nothing is there.
+const NOTHING_NAME = /^\s*(no|not)\b|nothing|empty|background/i;
+// Until the team ticks the boxes in Settings, a group with "invasive" or "slider" in its name counts as invasive.
+const INVASIVE_NAME = /invasive|slider/i;
+function isInvasiveGroup(label) {
+  if (Object.prototype.hasOwnProperty.call(settings.invasive, label)) return !!settings.invasive[label];
+  return INVASIVE_NAME.test(label) && !NOTHING_NAME.test(label);
+}
+function kindOfGroup(label) {
+  if (isInvasiveGroup(label)) return 'invasive';
+  return NOTHING_NAME.test(label) ? 'none' : 'animal';
+}
+async function loadOurBrain() {
+  if (ourBrain) return;
+  if (!settings.tmUrl) throw new Error('Add our brain\'s link in Settings, or load the downloaded brain files.');
+  let url = settings.tmUrl.trim(); if (!url.endsWith('/')) url += '/';
+  setBrainNote('Loading our trained brain...');
+  ourBrain = await tf.loadLayersModel(url + 'model.json');
+  rememberLabels((await (await fetch(url + 'metadata.json')).json()).labels);
+}
+// Keep the group names on this phone, so Settings can show a tick box for each group.
+function rememberLabels(labels) {
+  ourLabels = labels || [];
+  settings.tmLabels = ourLabels; saveSettings(); drawGroups();
+}
 async function askOurBrain(pic) {
-  if (!ourBrain) {
-    if (!settings.tmUrl) throw new Error('Add our brain\'s link in Settings, or load the downloaded brain files.');
-    let url = settings.tmUrl.trim(); if (!url.endsWith('/')) url += '/';
-    setBrainNote('Loading our trained brain...');
-    ourBrain = await tf.loadLayersModel(url + 'model.json');
-    ourLabels = (await (await fetch(url + 'metadata.json')).json()).labels;
-  }
+  await loadOurBrain();
   const scores = await tf.tidy(() => ourBrain.predict(toNumbers(pic))).data();
   let best = 0; scores.forEach((s, i) => { if (s > scores[best]) best = i; });
   const label = ourLabels[best] || ('Group ' + (best + 1));
-  if (scores[best] * 100 < settings.sure) return {species: UNSURE, sure: scores[best], label};
-  const species = /slider/i.test(label) ? RES : /turtle/i.test(label) && !/no turtle/i.test(label) ? OTHER : NONE;
-  return {species, sure: scores[best], label};
+  if (scores[best] * 100 < settings.sure) return {species: UNSURE, kind: 'unsure', sure: scores[best], label};
+  return {species: label, kind: kindOfGroup(label), sure: scores[best], label};
 }
 
 async function brainLooks(pic, src) {
@@ -490,10 +538,16 @@ function beep() {
 }
 function showVerdict(entry) {
   const v = $('verdict'), pct = Math.round(entry.confidence);
-  v.className = 'verdict' + (entry.species === RES ? ' alarm' : entry.species === OTHER ? ' turtle' : '');
-  const lines = {[RES]: 'Invasive turtle! Saved in the logbook.', [OTHER]: 'A turtle, but not a red-eared slider.', [NONE]: 'No turtle in this picture.', [UNSURE]: 'The brain is not sure enough to decide.'};
-  v.innerHTML = '<b>' + esc(entry.species) + '</b><span>Photo ' + photoCount + ', ' + esc(entry.time) + '. ' + esc(lines[entry.species]) + '</span>' +
-    '<div class="bar" title="How sure"><i style="width:' + pct + '%"></i></div><span class="note" style="color:inherit">' + pct + '% sure' + (entry.label ? ' (group: ' + esc(entry.label) + ')' : '') + '</span>' +
+  const kind = kindOf(entry);
+  v.className = 'verdict' + (kind === 'invasive' ? ' alarm' : kind === 'animal' ? ' turtle' : '');
+  const starter = entry.brain === 'Starter brain';
+  const lines = {
+    invasive: 'Invasive species! Saved in the logbook.',
+    animal: starter ? 'A turtle, but not a red-eared slider.' : 'Not one of our invasive groups.',
+    none: starter ? 'No turtle in this picture.' : 'Nothing to report in this picture.',
+    unsure: 'The brain is not sure enough to decide.'};
+  v.innerHTML = '<b>' + esc(entry.species) + '</b><span>Photo ' + photoCount + ', ' + esc(entry.time) + '. ' + esc(lines[kind]) + '</span>' +
+    '<div class="bar" title="How sure"><i style="width:' + pct + '%"></i></div><span class="note" style="color:inherit">' + pct + '% sure' + (entry.label && entry.label !== entry.species ? ' (group: ' + esc(entry.label) + ')' : '') + '</span>' +
     (entry.why ? '<span class="note" style="color:inherit;display:block">Why: ' + esc(entry.why) + '</span>' : '');
 }
 // Say plainly what happened with the alert email, so nobody waits for one that was never sent.
@@ -506,9 +560,10 @@ function showEmailNote(email) {
   const n = document.createElement('span'); n.className = 'note'; n.style.cssText = 'color:inherit;display:block;font-weight:600'; n.textContent = t;
   $('verdict').appendChild(n);
 }
-// Should this sighting send an email? Only for sliders, and not more often than the gap allows.
+// Should this sighting send an email? Only for invasive species, and not more often than the gap allows.
+// The gap is shared by all species, so a slider and a bullfrog together still send one email.
 function emailFor(entry) {
-  if (entry.species !== RES || !settings.email || !settings.sheetUrl) return '';
+  if (kindOf(entry) !== 'invasive' || !settings.email || !settings.sheetUrl) return '';
   if (Date.now() - lastEmailAt < settings.emailGap * 60000) return '';
   lastEmailAt = Date.now();
   return settings.email;
@@ -523,8 +578,7 @@ function saveLogbook() {
   try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); }
   catch (e) {
     // Phone storage is full. Drop the oldest thumbnails of photos with no turtle first, then the oldest of all.
-    const turtle = x => x.species === RES || x.species === OTHER;
-    let plain = logbook.filter(x => x.thumb && !turtle(x));
+    let plain = logbook.filter(x => x.thumb && !isAnimal(x));
     plain.slice(0, Math.max(0, plain.length - 100)).forEach(x => delete x.thumb);
     try { localStorage.setItem('spotterLog', JSON.stringify(logbook)); return; } catch (e2) {}
     logbook.forEach((x, i) => { if (i < logbook.length - 50) delete x.thumb; });
@@ -533,9 +587,9 @@ function saveLogbook() {
 }
 async function sendToSheet(entry, extra) {
   if (!settings.sheetUrl) return;
-  const {thumb, sent, why, ...row} = entry;
+  const {thumb, sent, why, kind, ...row} = entry;
   try {
-    await fetch(settings.sheetUrl, {method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({...row, ...extra, code: settings.code})});
+    await fetch(settings.sheetUrl, {method: 'POST', mode: 'no-cors', headers: {'Content-Type': 'text/plain'}, body: JSON.stringify({...row, invasive: kindOf(entry) === 'invasive', ...extra, code: settings.code})});
     entry.sent = true; $('sSheet').textContent = 'Last row sent ' + entry.time;
   } catch (e) { entry.sent = false; $('sSheet').textContent = 'Could not reach the sheet. Will try again.'; }
   saveLogbook();
@@ -585,16 +639,17 @@ async function checkPicture(src) {
     const now = new Date();
     const entry = {
       date: now.toLocaleDateString('en-CA'), time: now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}),
-      lat: spot ? spot.lat : '', lon: spot ? spot.lon : '', species: r.species, confidence: Math.round(r.sure * 100),
+      lat: spot ? spot.lat : '', lon: spot ? spot.lon : '', species: r.species, kind: r.kind, confidence: Math.round(r.sure * 100),
       brain: settings.brain === 'ours' ? 'Our trained brain' : 'Starter brain', label: r.label || '', why: r.why || ''
     };
-    // Every photo gets a thumbnail. Turtle photos get a bigger, sharper one.
-    entry.thumb = (r.species === RES || r.species === OTHER) ? smallJpeg(src, 200, 0.65) : smallJpeg(src, 96, 0.5);
+    // Every photo gets a thumbnail. Photos of animals get a bigger, sharper one.
+    entry.thumb = isAnimal(entry) ? smallJpeg(src, 200, 0.65) : smallJpeg(src, 96, 0.5);
     if (settings.sheetUrl) entry.sent = false;
     logbook.push(entry); saveLogbook(); showVerdict(entry); drawHistory();
-    if (r.species === RES) beep();
+    const invasive = entry.kind === 'invasive';
+    if (invasive) beep();
     const email = emailFor(entry);
-    if (r.species === RES) showEmailNote(email);
+    if (invasive) showEmailNote(email);
     await sendToSheet(entry, email ? {email, photo: smallJpeg(src, 640, 0.7).split(',')[1]} : {});
   } catch (e) {
     $('verdict').className = 'verdict'; $('verdict').innerHTML = '<b>Brain problem</b><span>' + esc(e.message || e) + '</span>'; setBrainNote('');
@@ -609,20 +664,26 @@ async function checkPicture(src) {
    ============================================================ */
 function drawHistory() {
   const only = $('onlyTurtles').checked;
-  const rows = logbook.filter(x => !only || x.species === RES || x.species === OTHER).slice().reverse().slice(0, 300);
+  const rows = logbook.filter(x => !only || isAnimal(x)).slice().reverse().slice(0, 300);
   $('nAll').textContent = logbook.length;
-  $('nTurtle').textContent = logbook.filter(x => x.species === RES || x.species === OTHER).length;
-  $('nRes').textContent = logbook.filter(x => x.species === RES).length;
+  $('nTurtle').textContent = logbook.filter(isAnimal).length;
+  $('nRes').textContent = logbook.filter(x => kindOf(x) === 'invasive').length;
+  // Count each species the robot has seen, invasive ones first.
+  const counts = {};
+  logbook.filter(isAnimal).forEach(x => { const c = counts[x.species] = counts[x.species] || {n: 0, bad: false}; c.n++; c.bad = c.bad || kindOf(x) === 'invasive'; });
+  const names = Object.keys(counts).sort((a, b) => (counts[b].bad - counts[a].bad) || (counts[b].n - counts[a].n));
+  $('bySpecies').hidden = names.length === 0;
+  $('bySpecies').innerHTML = 'By species: ' + names.map(n => (counts[n].bad ? '<b style="color:var(--red)">' : '<b>') + esc(n) + '</b> ' + counts[n].n).join(', ');
   $('histEmpty').hidden = rows.length > 0;
   $('histBody').innerHTML = rows.map(x => {
     const place = x.lat !== '' ? '<a href="https://www.google.com/maps?q=' + encodeURIComponent(x.lat + ',' + x.lon) + '" target="_blank" rel="noopener">' + esc(x.lat + ', ' + x.lon) + '</a>' : 'Unknown';
     const pic = hasThumb(x) ? '<img alt="' + esc(x.species) + ' photo" src="' + esc(x.thumb) + '" data-i="' + logbook.indexOf(x) + '">' : '';
-    return '<tr><td data-l="Date">' + esc(x.date) + '</td><td data-l="Time">' + esc(x.time) + '</td><td data-l="Location">' + place + '</td><td data-l="Species"' + (x.species === RES ? ' class="res"' : '') + '>' + esc(x.species) + '</td><td data-l="How sure">' + esc(x.confidence) + '%</td><td data-l="Photo">' + pic + '</td></tr>';
+    return '<tr><td data-l="Date">' + esc(x.date) + '</td><td data-l="Time">' + esc(x.time) + '</td><td data-l="Location">' + place + '</td><td data-l="Species"' + (kindOf(x) === 'invasive' ? ' class="res"' : '') + '>' + esc(x.species) + '</td><td data-l="How sure">' + esc(x.confidence) + '%</td><td data-l="Photo">' + pic + '</td></tr>';
   }).join('');
-  // Thumbnails of the turtles only. Pictures with no turtle get no thumbnail.
-  const turtles = logbook.filter(x => (x.species === RES || x.species === OTHER) && hasThumb(x)).slice().reverse().slice(0, 60);
+  // The gallery shows photos of animals only. Every photo still has a small thumbnail in the table.
+  const turtles = logbook.filter(x => isAnimal(x) && hasThumb(x)).slice().reverse().slice(0, 60);
   $('galleryHead').hidden = turtles.length === 0;
-  $('gallery').innerHTML = turtles.map(x => '<button type="button" data-i="' + logbook.indexOf(x) + '"' + (x.species === RES ? ' class="res"' : '') + '><img alt="' + esc(x.species) + ' photo" src="' + esc(x.thumb) + '"><span><b>' + esc(x.species) + '</b>' + esc(x.date + ' ' + x.time) + '</span></button>').join('');
+  $('gallery').innerHTML = turtles.map(x => '<button type="button" data-i="' + logbook.indexOf(x) + '"' + (kindOf(x) === 'invasive' ? ' class="res"' : '') + '><img alt="' + esc(x.species) + ' photo" src="' + esc(x.thumb) + '"><span><b>' + esc(x.species) + '</b>' + esc(x.date + ' ' + x.time) + '</span></button>').join('');
 }
 function hasThumb(x) { return typeof x.thumb === 'string' && x.thumb.startsWith('data:image/jpeg'); }
 function showBig(i) {
@@ -714,19 +775,42 @@ $('setForm').addEventListener('submit', e => {
   saveSettings(); fillForm();
   $('setNote').textContent = 'Saved.' + (timer ? ' Stop and start the robot to use the new timing.' : '');
 });
+// One tick box per group of our trained brain. Ticked means invasive: alarm and email.
+function drawGroups() {
+  const labels = settings.tmLabels || [];
+  $('groupsBox').hidden = labels.length === 0;
+  $('groupsList').innerHTML = labels.map((l, i) =>
+    '<label class="check"><input type="checkbox" data-g="' + i + '"' + (isInvasiveGroup(l) ? ' checked' : '') + '> ' + esc(l) +
+    (NOTHING_NAME.test(l) && !isInvasiveGroup(l) ? ' <small>(nothing there)</small>' : '') + '</label>').join('');
+}
+$('groupsList').addEventListener('change', e => {
+  const i = e.target.dataset.g; if (i === undefined) return;
+  settings.invasive = {...settings.invasive, [settings.tmLabels[i]]: e.target.checked};
+  saveSettings();
+  $('setNote').textContent = 'Saved. ' + settings.tmLabels[i] + (e.target.checked ? ' is invasive: alarm and email.' : ' is not invasive: logged only.');
+});
+$('loadBrainBtn').addEventListener('click', async () => {
+  const url = $('tmUrl').value.trim();
+  if (!url) { $('tmNote').textContent = 'Paste our brain\'s link first, or load the downloaded brain files.'; return; }
+  if (url !== settings.tmUrl) { settings.tmUrl = url; ourBrain = null; }
+  $('tmNote').textContent = 'Loading our brain...';
+  try { await loadOurBrain(); settings.brain = 'ours'; saveSettings(); fillForm(); $('tmNote').textContent = 'Our brain is loaded. Its groups: ' + ourLabels.join(', ') + '.'; }
+  catch (err) { $('tmNote').textContent = 'Could not load our brain: ' + (err.message || err); setBrainNote(''); }
+});
 $('tmFiles').addEventListener('change', async e => {
   const files = [...e.target.files];
   const json = files.find(f => f.name === 'model.json'), meta = files.find(f => f.name === 'metadata.json'), bins = files.filter(f => f.name.endsWith('.bin'));
   if (!json || !meta || !bins.length) { $('tmNote').textContent = 'Pick all three files together: model.json, metadata.json and weights.bin.'; return; }
   try {
     ourBrain = await tf.loadLayersModel(tf.io.browserFiles([json, ...bins]));
-    ourLabels = JSON.parse(await meta.text()).labels;
+    rememberLabels(JSON.parse(await meta.text()).labels);
     settings.brain = 'ours'; saveSettings(); fillForm();
     $('tmNote').textContent = 'Our brain is loaded. Its groups: ' + ourLabels.join(', ') + '. (Load the files again after reopening the page.)';
   } catch (err) { $('tmNote').textContent = 'Could not load those files: ' + (err.message || err); }
 });
 
 fillForm();
+drawGroups();
 drawHistory();
 }
 </script>
