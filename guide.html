@@ -52,7 +52,7 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
     <li><b>Photos folder:</b> Falcon Eye sends every photo here. Falcon Hub checks them, oldest first. Photos of animals and plants move to the Sightings folder; empty ones go to the trash.</li>
     <li><b>Google Sheet:</b> Falcon Hub writes one row for each photo it checked: when, where, what, how sure.</li>
   </ul>
-  <p>A small program in the Google Sheet, the helper, is the mailbox's lock: it only opens for our team code.</p>
+  <p>A small program in the Google Sheet, the helper, is the mailbox's lock: it only opens for our passcode, a word our team makes up.</p>
 
   <h3>Why the robot's camera doesn't think</h3>
   <p>Falcon Eye is a "thin" camera: it only takes photos. That means any camera can be a Falcon Eye, even a tiny ESP32 camera board that costs much less than a phone (our Falcon Eye++). The thinking happens once, in Falcon Hub, with the newest brain.</p>
@@ -130,7 +130,8 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   <h3>A. The Google Sheet helper (first time)</h3>
   <ol>
     <li>Make a new Google Sheet. Open Extensions, then Apps Script.</li>
-    <li>Delete what is there and paste the helper code below. At the top, put the alert address in the allowed list and change the team code to a secret word only your team knows.</li>
+    <li>Delete what is there and paste the helper code below. At the top, put the alert address in the allowed list.</li>
+    <li>Pick a passcode, a word only your team knows. On the site's <a href="index.html#setup">home page</a>, type it in Team setup and press Save and test (the test can't pass until the helper is deployed; that's fine). Copy the hash that appears, and paste it between the quotes on the PASSCODE_HASH line. The helper keeps only this scrambled version, never the passcode, and nothing about it goes on GitHub.</li>
     <li>Pick <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks to allow the Sheet, Drive and email. Allow it. This makes a Drive folder called "Falcon Eye team files" with three folders inside: Brain, Photos and Sightings.</li>
     <li>Press Deploy, New deployment, type Web app. Execute as: Me. Who has access: Anyone. Press Deploy.</li>
     <li>Copy the web app link (it ends in /exec).</li>
@@ -138,17 +139,17 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   <h3>B. Already have the old helper? Update it</h3>
   <div class="box">
     <ol style="margin:0">
-      <li>In Apps Script, copy your current allowed email list and team code somewhere safe.</li>
-      <li>Replace all the code with the helper code below, and put your allowed list and team code back at the top.</li>
+      <li>In Apps Script, copy your current allowed email list somewhere safe.</li>
+      <li>Replace all the code with the helper code below, and put your allowed list back. Then make your passcode's hash in Team setup on the <a href="index.html#setup">home page</a> and paste it on the PASSCODE_HASH line.</li>
       <li>Pick <b>setup</b> and press <b>Run</b>, and allow Google Drive when asked. (The new helper keeps photos and brains in Drive.)</li>
       <li>Press Deploy, Manage deployments, the pencil, Version: <b>New version</b>, then Deploy. The /exec link stays the same, so the phones keep working.</li>
     </ol>
   </div>
-  <p class="note">The helper ignores anything without the team code. It sends at most one alert email every 30 minutes and 5 a day, only to the allowed list, takes at most 3,000 photos and writes at most 3,000 rows a day, and saves at most 30 brains a day. Change those numbers at the top of the helper code. It only hands out files from its own two folders. Anyone with the link and the team code can see the sightings, so keep the code secret.</p>
+  <p class="note">The helper ignores anything without the passcode. It sends at most one alert email every 30 minutes and 5 a day, only to the allowed list, takes at most 3,000 photos and writes at most 3,000 rows a day, and saves at most 30 brains a day. Change those numbers at the top of the helper code. It only hands out files from its own two folders. Anyone with the link and the passcode can see the sightings, so keep the passcode secret.</p>
   <div class="row"><button class="b" type="button" id="copyCode">Copy helper code</button> <span class="note" id="codeNote"></span></div>
   <pre id="helperCode">Loading the helper code... If it doesn't show, open robot-helper.gs in this folder.</pre>
   <h3>C. Team setup on each phone and computer</h3>
-  <p>On the <a href="index.html#setup">home page</a>, paste the /exec link and the team code, and press Save and test. Do this once on the robot's phone, and once on each computer that runs Falcon Teach or Falcon Hub.</p>
+  <p>On the <a href="index.html#setup">home page</a>, paste the /exec link and the passcode, and press Save and test. Do this once on the robot's phone, and once on each computer that runs Falcon Teach or Falcon Hub.</p>
   <h3>D. Optional: a brain made in Teachable Machine</h3>
   <ol>
     <li>Open <a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener">Teachable Machine</a> and pick Image project, Standard image model. Make groups, add photos, press Train.</li>
@@ -162,7 +163,7 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   </ol>
   <p>Photos and groups you teach in Falcon Teach stay in that browser. Send the brain to the Brain folder, or download a brain file, now and then to keep a copy.</p>
   <h3>F. Optional: an ESP32 camera (Falcon Eye++)</h3>
-  <p>Any camera that can send an HTTPS POST can be a Falcon Eye. It sends this text to the /exec link: <code>{"action":"photo","code":"our team code","camera":"ESP32 pond 1","lat":37.35,"lon":-121.95,"jpeg":"the JPEG as base64"}</code>. Keep the photo under about 250 KB (640 x 480 is plenty). Google answers with a redirect; the photo is already saved by then, so the camera doesn't need to follow it. Falcon Hub checks these photos just like the phone's.</p>
+  <p>Any camera that can send an HTTPS POST can be a Falcon Eye. It sends this text to the /exec link: <code>{"action":"photo","code":"our passcode","camera":"ESP32 pond 1","lat":37.35,"lon":-121.95,"jpeg":"the JPEG as base64"}</code>. Keep the photo under about 250 KB (640 x 480 is plenty). Google answers with a redirect; the photo is already saved by then, so the camera doesn't need to follow it. Falcon Hub checks these photos just like the phone's.</p>
 </main>
 <script>
 fetch('robot-helper.gs').then(r => r.ok ? r.text() : Promise.reject()).then(t => { document.getElementById('helperCode').textContent = t; }).catch(() => {});

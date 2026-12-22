@@ -9,11 +9,14 @@
 //                    animals and plants in the "Sightings" folder, and email an alert for an
 //                    invasive species.
 // Any camera can send photos the same way, like an ESP32 camera board (see the end).
-// Nothing happens without our team code.
+// Nothing happens without our passcode.
 
 // ---- Settings: change these ----
 const ALLOWED_EMAILS = ['your.email@example.com']; // only these addresses can get alert emails
-const TEAM_CODE = 'pick-a-secret-word';            // every app must send this word, or nothing happens
+// Our passcode is a word our team makes up. Every app must send it, or nothing happens.
+// We never write the passcode here, only its hash: a scrambled version that can't be turned back.
+// Make the hash in Team setup on our site's home page, and paste it between the quotes.
+const PASSCODE_HASH = 'paste-the-hash-from-team-setup';
 const MINUTES_BETWEEN_EMAILS = 30;                 // at most one alert email every 30 minutes
 const MAX_EMAILS_PER_DAY = 5;                      // and never more than 5 a day
 const MAX_ROWS_PER_DAY = 3000;                     // a photo every 30 seconds for a whole day is about 2,880
@@ -33,8 +36,8 @@ function doPost(e) {
   let d;
   try { d = JSON.parse(e.postData.contents); } catch (err) { return answer({ok: false, error: 'not readable'}); }
 
-  // 0. Wrong team code? Ignore it. This stops strangers who find the link.
-  if (d.code !== TEAM_CODE) return answer({ok: false, error: 'wrong code'});
+  // 0. Wrong passcode? Ignore it. This stops strangers who find the link.
+  if (!passcodeOk(d.code)) return answer({ok: false, error: 'wrong code'});
 
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -54,7 +57,7 @@ function doPost(e) {
 // ---------- Questions for us ----------
 function doGet(e) {
   const p = (e && e.parameter) || {};
-  if (p.code !== TEAM_CODE) return answer({ok: false, error: 'wrong code'});
+  if (!passcodeOk(p.code)) return answer({ok: false, error: 'wrong code'});
   try {
     if (p.action === 'hello') return answer({ok: true, sheet: SpreadsheetApp.getActiveSpreadsheet().getName()});
     if (p.action === 'incoming') return answer(listIncoming(Number(p.limit) || 10));
@@ -66,6 +69,14 @@ function doGet(e) {
   } catch (err) {
     return answer({ok: false, error: String(err.message || err).slice(0, 200)});
   }
+}
+
+// Scramble what the app sent the same way, and compare the two hashes.
+function passcodeOk(code) {
+  if (typeof code !== 'string' || !code) return false;
+  const bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, code, Utilities.Charset.UTF_8);
+  const hash = bytes.map(b => ('0' + (b & 255).toString(16)).slice(-2)).join('');
+  return hash === String(PASSCODE_HASH).trim().toLowerCase();
 }
 
 function answer(x) {
@@ -267,6 +278,6 @@ function readOurFile(id, which) {
 
 // ---------- For other cameras, like an ESP32 camera board ("Falcon Eye++") ----------
 // Send an HTTPS POST to this web app's /exec link, with this text as the body:
-//   {"action":"photo","code":"<team code>","camera":"ESP32 pond 1","lat":37.35,"lon":-121.95,"jpeg":"<the JPEG as base64>"}
+//   {"action":"photo","code":"<our passcode>","camera":"ESP32 pond 1","lat":37.35,"lon":-121.95,"jpeg":"<the JPEG as base64>"}
 // Keep the JPEG under about 250 KB (640 x 480 is plenty). Google answers with a redirect;
 // the photo is already saved when the redirect comes, so the camera does not need to follow it.

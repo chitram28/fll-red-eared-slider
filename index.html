@@ -90,14 +90,18 @@ footer{text-align:center;margin-top:24px}
 
   <section class="setup" id="setup">
     <h2>Team setup</h2>
-    <p class="note" style="margin-top:0">A grown-up does this once on each phone or computer. The link comes from the Google Sheet helper (see the <a href="guide.html#helper">Team guide</a>). All three apps on this device use it.</p>
+    <p class="note" style="margin-top:0">A grown-up does this once on each phone or computer, and all three apps on it use it. The link comes from the Google Sheet helper (see the <a href="guide.html#helper">Team guide</a>).</p>
     <form id="setForm">
       <label>Google Sheet helper link <small>Ends in /exec.</small>
         <input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
-      <label>Team code <small>The secret word in the helper code.</small>
+      <label>Passcode <small>A word our team makes up, so only our apps can use the helper. Type the same word on every device.</small>
         <input type="text" id="code" autocomplete="off"></label>
       <div class="row"><button class="b go" type="submit">Save and test</button><span id="setNote" role="status" aria-live="polite"></span></div>
     </form>
+    <div id="hashBox" hidden style="margin-top:16px;max-width:640px">
+      <p class="note" style="margin:0 0 6px">For the grown-up setting up the helper: this is the passcode's hash, a scrambled version that can't be turned back into the word. Paste it between the quotes on the PASSCODE_HASH line of the helper code. The helper keeps only this, never the passcode.</p>
+      <div class="row"><input type="text" id="hash" readonly aria-label="Passcode hash" style="flex:1 1 300px;font-family:monospace;font-size:13px"><button class="b" type="button" id="copyHash">Copy</button><span class="note" id="hashNote"></span></div>
+    </div>
   </section>
   <footer><a href="guide.html">Team guide: how it all works, and grown-up setup</a></footer>
 </main>
@@ -106,6 +110,17 @@ footer{text-align:center;margin-top:24px}
 {
 const {$, settings, update} = Falcon;
 $('sheetUrl').value = settings.sheetUrl; $('code').value = settings.code;
+// The passcode's hash (SHA-256), for the helper. Worked out here in the browser; the passcode is not sent anywhere for it.
+async function showHash() {
+  const code = settings.code; if (!code || !crypto.subtle) { $('hashBox').hidden = true; return; }
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
+  $('hash').value = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  $('hashBox').hidden = false;
+}
+$('copyHash').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText($('hash').value); $('hashNote').textContent = 'Copied.'; }
+  catch (e) { $('hash').select(); $('hashNote').textContent = 'Select it and copy it by hand.'; }
+});
 async function test() {
   if (!Falcon.teamReady()) { $('setNote').innerHTML = '<span class="note">Not set up on this device yet.</span>'; return; }
   $('setNote').textContent = 'Testing...';
@@ -117,8 +132,9 @@ $('setForm').addEventListener('submit', e => {
   const url = $('sheetUrl').value.trim();
   if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { $('setNote').innerHTML = '<span class="bad">That does not look like a Google Apps Script link.</span>'; return; }
   update({sheetUrl: url, code: $('code').value.trim()});
-  test();
+  showHash(); test();
 });
+showHash();
 if (Falcon.teamReady()) test();
 }
 </script>

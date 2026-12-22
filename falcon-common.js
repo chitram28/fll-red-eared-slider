@@ -1,6 +1,6 @@
 /* ============================================================
    FALCON COMMON: the bits all three apps share.
-   - Team settings (the helper link and team code), kept on this device.
+   - Team settings (the helper link and passcode), kept on this device.
    - Talking to the Google Sheet helper (our post office in Google Drive).
    - A storage box inside the browser for photos and brains.
    ============================================================ */
@@ -81,7 +81,7 @@ const Falcon = (() => {
     catch (e) { throw new Error('Could not reach the Google Sheet helper. Check the internet, and that the helper is deployed for Anyone.'); }
     let d;
     try { d = await r.json(); } catch (e) { throw new Error('The helper did not answer. Is it the new helper (version 2)? See the Team guide.'); }
-    if (!d.ok) throw new Error(d.error === 'wrong code' ? 'The team code does not match the helper.' : 'Helper says: ' + d.error);
+    if (!d.ok) throw new Error(d.error === 'wrong code' ? 'The passcode does not match the one in the helper.' : 'Helper says: ' + d.error);
     return d;
   }
   // A letter we need an answer to (saving a brain).
@@ -93,7 +93,7 @@ const Falcon = (() => {
     catch (e) { throw new Error('Could not reach the Google Sheet helper. Check the internet.'); }
     let d;
     try { d = await r.json(); } catch (e) { throw new Error('The helper did not answer. Is it the new helper (version 2)? See the Team guide.'); }
-    if (!d.ok) throw new Error(d.error === 'wrong code' ? 'The team code does not match the helper.' : 'Helper says: ' + d.error);
+    if (!d.ok) throw new Error(d.error === 'wrong code' ? 'The passcode does not match the one in the helper.' : 'Helper says: ' + d.error);
     return d;
   }
   // A letter we don't wait for (each sighting). Works even with old helpers.
