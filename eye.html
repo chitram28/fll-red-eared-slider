@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0b0f">
 <title>Falcon Eye</title>
-<meta name="claude:search" content="Falcon Eye: the robot part of a FIRST LEGO League invasive species spotter. A phone rides on a LEGO robot as its camera. It takes a photo on a timer and sends it, with the time and place, to the team's Google Drive, where Falcon Brain checks it for invasive plants and animals such as red-eared sliders. Photos wait on the phone when there is no signal.">
+<meta name="claude:search" content="Falcon Eye: the robot part of a FIRST LEGO League invasive species spotter. A phone rides on a LEGO robot as its camera. It takes a photo on a timer and sends it, with the time and place, to Falcon Hub, on this device or through the team's Google Drive, where Falcon Hub checks it for invasive plants and animals such as red-eared sliders. Photos wait on the phone when there is no signal.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
@@ -70,6 +70,12 @@ input,select{font:16px Inter,sans-serif;padding:10px 12px;border-radius:10px;bor
 input[type=checkbox]{width:24px;min-height:24px;accent-color:var(--orange)}
 .check{display:flex!important;align-items:center;gap:10px}
 fieldset{border:1px solid var(--line);border-radius:12px}
+/* Past photos */
+.past{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.past button{all:unset;cursor:pointer;background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:grid}
+.past button:focus-visible{outline:3px solid var(--orange)}
+.past img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.past span{font-size:12px;padding:3px 6px;color:var(--soft)}
 dialog{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:360px;background:var(--panel);color:var(--ink)}dialog::backdrop{background:#000a}
 @media(prefers-reduced-motion:reduce){.snap.on{animation:none}}
 </style>
@@ -87,44 +93,44 @@ dialog{border:1px solid var(--line);border-radius:16px;padding:20px;max-width:36
     <img id="still" alt="Last photo sent" hidden>
     <div class="snap" id="snap"></div>
     <div class="count" id="count" hidden></div>
-    <p class="hint" id="hint">Press <b>Start</b> to switch on the robot's eye. Every photo goes to Falcon Brain, which looks for invasive species.</p>
+    <p class="hint" id="hint">Press <b>Start</b> to take photos.</p>
     <div class="result" id="result" hidden role="status" aria-live="polite"></div>
   </div>
 
   <div class="controls">
     <button class="go" id="goBtn" type="button">Start</button>
     <div class="dials">
-      <div class="dial"><small>Next photo</small><b id="dNext">Off</b></div>
       <div class="dial"><small>Sent today</small><b id="dSent">0</b></div>
-      <div class="dial"><small>Waiting to send</small><b id="dWait">0</b></div>
-      <div class="dial"><small>Place</small><b id="dPlace">Not yet</b></div>
+      <div class="dial"><small>Waiting</small><b id="dWait">0</b></div>
+      <div hidden><b id="dNext">Off</b><b id="dPlace">Not yet</b></div>
     </div>
   </div>
   <p class="note" id="eyeNote" role="status" aria-live="polite"></p>
   <div class="row">
-    <label class="b">Send a test photo<input type="file" id="photoIn" accept="image/*" capture="environment"></label>
-    <label class="b">Send a saved photo<input type="file" id="pickIn" accept="image/*"></label>
+    <button class="b" type="button" id="photoBtn">Send a photo</button><input type="file" id="photoIn" accept="image/*" hidden>
   </div>
+  <h2 id="pastHead" class="hud" style="font-size:16px;text-transform:uppercase;margin:16px 0 8px" hidden>Past photos</h2>
+  <div class="past" id="past"></div>
 
   <details class="panel">
-    <summary>Camera settings</summary>
+    <summary>Settings</summary>
     <form class="set" id="setForm">
-      <label>Camera name <small>So Falcon Brain knows which camera took each photo, like "Robot phone" or "Pond camera 1".</small>
+      <label>Camera name
         <input type="text" id="camera" maxlength="30" autocomplete="off"></label>
-      <label>Seconds between photos <small>10 to 300. Each photo is about 50 KB, so every 30 seconds uses about 6 MB of data an hour.</small>
+      <label>Seconds between photos
         <input type="number" id="secs" min="10" max="300" step="5"></label>
       <label class="check"><input type="checkbox" id="sound"> Click when a photo is taken</label>
-      <p class="note" style="margin:0">The Google Sheet link and passcode are in <a href="index.html#setup">Team setup</a> on the home page.</p>
-      <div class="row"><button class="b hot" type="submit">Save settings</button><span class="note" id="setNote"></span></div>
+      <div class="row"><button class="b hot" type="submit">Save</button><span class="note" id="setNote"></span></div>
     </form>
   </details>
 </main>
+<dialog id="big"><img id="bigImg" alt="" style="width:100%;border-radius:10px;display:block"><p id="bigText"></p><button class="b" type="button" id="bigClose">Close</button></dialog>
 
 <script src="falcon-common.js"></script>
 <script>
 {
 /* ============================================================
-   FALCON EYE: the robot's camera. It does not think; Falcon Brain does.
+   FALCON EYE: the robot's camera. It does not think; Falcon Hub does.
    Three parts: EYES (camera and place), SNAP (make a small photo),
    SEND (post it to our Google Drive, or keep it until there is signal).
    ============================================================ */
@@ -168,10 +174,24 @@ function snap(src) {
   shots++;
   const s = $('snap'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); click();
   try { navigator.vibrate && navigator.vibrate(60); } catch (e) {}
-  return {jpeg: c.toDataURL('image/jpeg', 0.7).split(',')[1], camera: camera(),
+  const t = document.createElement('canvas'), kt = Math.min(1, 200 / Math.max(w, h)); t.width = Math.round(w * kt); t.height = Math.round(h * kt);
+  t.getContext('2d').drawImage(src, 0, 0, t.width, t.height);
+  const hid = 'h' + Date.now().toString(36) + shots;
+  remember({hid, thumb: t.toDataURL('image/jpeg', 0.6), time: now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}), date: now.toLocaleDateString('en-CA'), sent: false});
+  return {hid, jpeg: c.toDataURL('image/jpeg', 0.7).split(',')[1], camera: camera(),
     date: now.toLocaleDateString('en-CA'), time: now.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'}),
     lat: spot ? spot.lat : '', lon: spot ? spot.lon : ''};
 }
+
+/* ---------- Past photos: small pictures of the last 40, newest first ---------- */
+const MAX_HISTORY = 40;
+let history = [];
+function drawHistory() {
+  $('pastHead').hidden = !history.length;
+  $('past').innerHTML = history.map((x, i) => '<button type="button" data-i="' + i + '" title="' + esc(x.date + ' ' + x.time) + '"><img alt="Photo taken at ' + esc(x.time) + '" src="' + esc(x.thumb) + '"><span>' + esc(x.time) + (x.sent ? ' ✓' : ' …') + '</span></button>').join('');
+}
+function remember(x) { history.unshift(x); history.splice(MAX_HISTORY); drawHistory(); Falcon.boxPut('eyeHistory', history).catch(() => {}); }
+function markSent(hid) { const x = history.find(y => y.hid === hid); if (x) { x.sent = true; drawHistory(); Falcon.boxPut('eyeHistory', history).catch(() => {}); } }
 
 /* ============================================================
    PART 3: SEND. Photos wait in a line on the phone and go out oldest first.
@@ -197,15 +217,15 @@ async function queue(photo) {
 }
 async function sendLine() {
   if (sending || !line.length) return;
-  if (!Falcon.teamReady()) { $('eyeNote').innerHTML = 'Photos are waiting on this phone. Do <a href="index.html#setup">Team setup</a> so they can go to Falcon Brain.'; return; }
+  if (!Falcon.teamReady()) { $('eyeNote').innerHTML = 'Photos are waiting on this phone. Add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This device only.'; return; }
   sending = true;
   try {
     while (line.length) {
       const p = line[0];
       await Falcon.send({action: 'photo', ...p});
-      line.shift(); countSent(1); await saveLine();
+      line.shift(); countSent(1); await saveLine(); markSent(p.hid);
       $('dWait').textContent = line.length;
-      show('<span class="tag" style="background:var(--green);color:#000">Sent</span><b>Photo sent</b><span>Taken at ' + esc(p.time) + '. Falcon Brain will check it.</span>', 'animal');
+      show('<span class="tag" style="background:var(--green);color:#000">Sent</span><b>Photo sent</b><span>Taken at ' + esc(p.time) + '. Falcon Hub will check it.</span>', 'animal');
       $('eyeNote').textContent = '';
     }
   } catch (e) {
@@ -246,7 +266,8 @@ function usePhoto(e) {
   pic.onerror = () => show('<b>Not a picture</b><span>Try a JPG or PNG photo.</span>');
   pic.src = url;
 }
-['photoIn', 'pickIn'].forEach(id => $(id).addEventListener('change', usePhoto));
+$('photoBtn').addEventListener('click', () => $('photoIn').click());
+$('photoIn').addEventListener('change', usePhoto);
 function fillForm() { $('camera').value = camera(); $('secs').value = settings.secs; $('sound').checked = settings.sound; $('camName').textContent = camera(); }
 $('setForm').addEventListener('submit', e => {
   e.preventDefault();
@@ -257,7 +278,11 @@ window.addEventListener('online', sendLine);
 setInterval(sendLine, 60000);   // try waiting photos again every minute
 
 fillForm(); countSent(0);
-if (!Falcon.teamReady()) $('eyeNote').innerHTML = 'Team setup is not done on this phone yet, so photos will wait here. <a href="index.html#setup">Team setup</a>';
+if (!Falcon.teamReady()) $('eyeNote').innerHTML = 'Photos will wait on this phone until you add the helper link and passcode on the <a href="index.html#setup">home page</a>.';
+else if (Falcon.onDevice()) $('eyeNote').textContent = 'Open Falcon Hub in this same browser to check the photos.';
+Falcon.boxGet('eyeHistory').then(h => { history = Array.isArray(h) ? h : []; drawHistory(); }).catch(() => {});
+$('past').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const x = history[+b.dataset.i]; $('bigImg').src = x.thumb; $('bigText').textContent = x.date + ' ' + x.time + (x.sent ? ', sent.' : ', waiting to send.'); $('big').showModal(); });
+$('bigClose').addEventListener('click', () => $('big').close());
 Falcon.boxGet('eyeLine').then(l => { line = Array.isArray(l) ? l : []; $('dWait').textContent = line.length; sendLine(); }).catch(() => {});
 }
 </script>

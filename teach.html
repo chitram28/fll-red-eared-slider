@@ -80,7 +80,7 @@ dialog{border:0;border-radius:18px;padding:20px;max-width:360px;background:#fff;
   <div class="top">
     <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1f6b38" stroke="#fff" stroke-width="3"/><path d="M14 26l18-9 18 9-18 9z" fill="#fff"/><path d="M22 31v9c6 4 14 4 20 0v-9" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 26v12" stroke="#f6c445" stroke-width="3"/><circle cx="50" cy="40" r="3" fill="#f6c445"/></svg>
     <h1>Falcon Teach</h1>
-    <p>Where we teach. We show it photos, it learns, we quiz it, and then we send the brain to Falcon Hub.</p>
+    <p>Teach the brain what to look for.</p>
     <a href="index.html">Home</a>
   </div>
 </header>
@@ -89,7 +89,7 @@ dialog{border:0;border-radius:18px;padding:20px;max-width:360px;background:#fff;
 <section class="step">
   <span class="num">1</span>
   <h2>Make groups</h2>
-  <p class="note" style="margin-top:0">One group for each invasive species, one for native look-alikes, and one called Nothing (water, rocks, mud). For each group, pick <b>animal, plant or nothing</b>, and <b>invasive or native</b>. Invasive ones raise the alarm.</p>
+  <p class="note" style="margin-top:0">Make a group for each thing the robot might see. Add one called Nothing, for water and rocks.</p>
   <form class="row" id="newGroupForm">
     <input type="text" id="newGroupName" maxlength="40" placeholder="Like: American bullfrog" autocomplete="off" style="flex:1 1 240px" aria-label="New group name">
     <button class="b go" type="submit">Add group</button>
@@ -99,7 +99,7 @@ dialog{border:0;border-radius:18px;padding:20px;max-width:360px;background:#fff;
 <section class="step">
   <span class="num">2</span>
   <h2>Add photos</h2>
-  <p class="note" style="margin-top:0">At least 10 photos to try, 20 is good, 50 is great. Mix angles, light, distance and backgrounds. Tap a photo to remove it.</p>
+  <p class="note" style="margin-top:0">Add 20 or more photos to each group. Tap a photo to take it out.</p>
   <p class="note" id="teachNote" role="status" aria-live="polite"></p>
   <div class="groups" id="groups"></div>
 </section>
@@ -107,44 +107,41 @@ dialog{border:0;border-radius:18px;padding:20px;max-width:360px;background:#fff;
 <section class="step">
   <span class="num">3</span>
   <h2>Train the brain</h2>
-  <p class="note" style="margin-top:0">It hides every 5th photo, learns from the rest, then quizzes itself on the hidden ones.</p>
   <div class="row"><button class="b go big" type="button" id="trainBtn">Train the brain</button></div>
   <div class="bar"><i id="trainBar" style="width:0"></i></div>
-  <p id="trainNote" role="status" aria-live="polite">Add at least two groups with photos, then press Train.</p>
+  <p id="trainNote" role="status" aria-live="polite">Add photos to two or more groups, then press Train.</p>
   <div class="scores" id="scores"></div>
 </section>
 
 <section class="step">
   <span class="num">4</span>
-  <h2>Quiz it with a new photo</h2>
-  <p class="note" style="margin-top:0">Use a photo it has never seen. Write each answer in your test table: right, false alarm or missed.</p>
+  <h2>Quiz it</h2>
+  <p class="note" style="margin-top:0">Try a photo it has never seen.</p>
   <div class="test">
     <img id="testImg" alt="Photo being tested" hidden>
     <div>
       <div class="row" style="margin-top:0">
-        <label class="b">Take a photo<input type="file" id="testCam" accept="image/*" capture="environment"></label>
-        <label class="b">Pick a photo<input type="file" id="testPick" accept="image/*"></label>
+        <label class="b">Try a photo<input type="file" id="testPick" accept="image/*"></label>
       </div>
-      <div id="testOut" role="status" aria-live="polite"><p class="note">Train the brain first, then quiz it here.</p></div>
+      <div id="testOut" role="status" aria-live="polite"><p class="note">Train the brain first.</p></div>
     </div>
   </div>
 </section>
 
 <section class="step">
   <span class="num">5</span>
-  <h2>Send the brain to Falcon Hub</h2>
-  <p class="note" style="margin-top:0">Give this brain a name, like "Sliders v2". It goes into the Brain folder in our Google Drive, and Falcon Hub checks the robot's photos with the newest brain.</p>
+  <h2>Send it to Falcon Hub</h2>
+  <p class="note" style="margin-top:0">Give it a name, like "Sliders v2".</p>
   <div class="row">
     <input type="text" id="brainName" maxlength="40" placeholder="Sliders v2" style="flex:1 1 220px" aria-label="Brain name">
     <button class="b go big" type="button" id="publishBtn">Send to Falcon Hub</button>
   </div>
   <p id="publishNote" role="status" aria-live="polite"></p>
-  <h3 style="margin-top:16px">Brains in the Brain folder</h3>
-  <div class="row" style="margin-top:0"><button class="b" type="button" id="listBtn">Show the list</button></div>
-  <div class="brains" id="brainList"></div>
-  <details>
-    <summary>No Google Drive? Use a brain file instead</summary>
-    <p class="note">A brain file holds the brain and all our teaching photos. Load it in Falcon Hub, or here on another computer.</p>
+  <details style="margin-top:16px">
+    <summary>More</summary>
+    <div class="row"><button class="b" type="button" id="listBtn">Our saved brains</button></div>
+    <div class="brains" id="brainList"></div>
+    <p class="note">A brain file is a copy of the brain and its photos.</p>
     <div class="row">
       <button class="b" type="button" id="exportBtn">Download brain file</button>
       <label class="b">Load a brain file<input type="file" id="importIn" accept=".json,application/json"></label>
@@ -179,8 +176,8 @@ const types = () => { const t = {}; groups.forEach(g => t[g.name] = typeOfGroup(
 const WORDS = {animal: 'Animal', plant: 'Plant', nothing: 'Nothing'};
 function groupWords(name) {
   const type = typeOfGroup(name);
-  if (type === 'nothing') return 'Nothing there: empty photos, logged only.';
-  return (isInvasiveGroup(name) ? 'Invasive ' + type + ': alarm and email.' : 'Native ' + type + ': logged only.');
+  if (type === 'nothing') return 'Nothing: no alarm.';
+  return (isInvasiveGroup(name) ? 'Invasive ' + type + ': rings the alarm.' : 'Native ' + type + ': no alarm.');
 }
 
 /* ---------- Step 1 and 2: groups and photos ---------- */
@@ -275,22 +272,22 @@ async function quiz(e) {
 const defaultName = () => settings.coachBrainName || 'Brain ' + new Date().toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
 async function publish() {
   if (!brain) { $('publishNote').textContent = 'Train the brain first (step 3).'; return; }
-  if (!Falcon.teamReady()) { $('publishNote').innerHTML = 'First do Team setup on the <a href="index.html#setup">home page</a>, or use a brain file below.'; return; }
+  if (!Falcon.teamReady()) { $('publishNote').innerHTML = 'First add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This device only there.'; return; }
   const name = ($('brainName').value.trim() || defaultName()).slice(0, 40);
   update({coachBrainName: name});
-  $('publishBtn').disabled = true; $('publishNote').textContent = 'Sending ' + name + ' to Google Drive...';
+  $('publishBtn').disabled = true; $('publishNote').textContent = 'Sending ' + name + '...';
   try {
     brain.invasive = ticks(); brain.types = types();
     const small = B.brainFileText({name, labels: brain.labels, invasive: brain.invasive, types: brain.types, art: brain.art, score: brain.score});
     const lesson = B.brainFileText({name, labels: brain.labels, invasive: brain.invasive, types: brain.types, art: brain.art, score: brain.score, groups});
     const d = await Falcon.send({action: 'saveBrain', name, brain: small, photos: lesson});
-    $('publishNote').innerHTML = '<b>Sent!</b> ' + esc(d.name) + ' is in the Brain folder. Falcon Hub will use it for the next photos it checks.';
+    $('publishNote').innerHTML = '<b>Sent!</b> Falcon Hub will use ' + esc(d.name) + ' for the next photos.';
     await listBrains(d.id);
   } catch (e) { $('publishNote').textContent = 'Could not send it: ' + (e.message || e) + ' You can still download a brain file below.'; }
   finally { $('publishBtn').disabled = false; }
 }
 async function listBrains(newId) {
-  $('brainList').innerHTML = '<p class="note">Looking in Drive...</p>';
+  $('brainList').innerHTML = '<p class="note">Looking...</p>';
   try {
     const d = await Falcon.ask('brains');
     if (!d.brains.length) { $('brainList').innerHTML = '<p class="note">No brains in the folder yet.</p>'; return; }
@@ -344,12 +341,12 @@ $('groups').addEventListener('click', e => {
   else if (ph) { const g = groups[+ph.dataset.g]; askFirst('Remove this photo from ' + g.name + '?', 'Yes, remove it', () => { g.photos.splice(+ph.dataset.p, 1); saveGroups(); drawGroups(); }); }
 });
 $('trainBtn').addEventListener('click', train);
-['testCam', 'testPick'].forEach(id => $(id).addEventListener('change', quiz));
+$('testPick').addEventListener('change', quiz);
 $('publishBtn').addEventListener('click', publish);
 $('listBtn').addEventListener('click', () => listBrains());
 $('brainList').addEventListener('click', async e => {
   const b = e.target.closest('[data-lesson]'); if (!b) return;
-  b.disabled = true; $('publishNote').textContent = 'Fetching ' + b.dataset.name + ' from Drive...';
+  b.disabled = true; $('publishNote').textContent = 'Fetching ' + b.dataset.name + '...';
   try { const d = await Falcon.ask('brain', {id: b.dataset.lesson}); useLesson(B.readBrainFile(d.text), b.dataset.name); $('publishNote').textContent = ''; }
   catch (err) { $('publishNote').textContent = 'Could not open it: ' + (err.message || err); }
   finally { b.disabled = false; }
@@ -366,7 +363,7 @@ $('importIn').addEventListener('change', async e => {
   try { useLesson(B.readBrainFile(await f.text()), 'this file'); }
   catch (err) { $('publishNote').textContent = 'Could not load that file: ' + (err.message || err); }
 });
-$('clearTeach').addEventListener('click', () => askFirst('Delete all ' + groups.length + ' groups, their photos and the trained brain in this browser? Brains already in Drive stay there.', 'Yes, start over', async () => {
+$('clearTeach').addEventListener('click', () => askFirst('Delete all ' + groups.length + ' groups, their photos and the trained brain in this browser? Brains you sent to Falcon Hub stay there.', 'Yes, start over', async () => {
   groups = []; await saveGroups(); await Falcon.boxPut('taughtHead', null); await Falcon.boxPut('coachScore', null);
   if (brain && brain.head) brain.head.dispose(); brain = null;
   update({taughtLabels: [], ...(settings.brain === 'taught' ? {brain: 'starter'} : {})});

@@ -1,7 +1,7 @@
 # Falcon (fll-red-eared-slider)
 Three web apps for our FIRST LEGO League invasive species project. They find invasive plants and animals, starting with red-eared sliders.
 
-- `index.html` - home page: pick an app, and Team setup (the Google Sheet helper link and team code).
+- `index.html` - home page: pick an app, and where the apps keep their things: This device only (shared inside one browser) or Google Drive (the helper link and passcode).
 - `teach.html` - **Falcon Teach**: make groups, add photos, train a brain, quiz it, and save it to the Brain folder in Google Drive.
 - `eye.html` - **Falcon Eye**: the robot's camera. It takes a photo on a timer and sends it, with the time and place, to the Photos folder.
 - `hub.html` - **Falcon Hub**: home base. It checks each photo with the newest brain, raises the alarm, logs it in the Google Sheet, and shows a map, photos and counts.

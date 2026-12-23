@@ -48,94 +48,89 @@ button:focus-visible,input:focus-visible{outline:3px solid #f9a825;outline-offse
 .note{color:var(--soft);font-size:15px}
 .ok{color:var(--coach);font-weight:600}.bad{color:#c62828;font-weight:600}
 footer{text-align:center;margin-top:24px}
+.where{margin-top:24px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.where h2{font-size:24px}
+.choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(max-width:700px){.choices{grid-template-columns:minmax(0,1fr)}}
+.choice{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer}
+.choice:has(input:checked){border-color:#14201e;background:#f7f5ef}
+.choice input{width:22px;height:22px;min-height:0;margin:2px 0 0;accent-color:#14201e}
+.choice b{font:600 18px Lexend,sans-serif}
+.choice span{grid-column:2;color:var(--soft);font-size:15px}
+#driveForm{margin-top:14px}
+
 </style>
 </head>
 <body>
 <header>
-  <svg width="70" height="70" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0a3433" stroke="#eaf6f2" stroke-width="3"/><path d="M8 32c7-11 15-16 24-16s17 5 24 16c-7 11-15 16-24 16S15 43 8 32z" fill="#eaf6f2"/><circle cx="32" cy="32" r="10" fill="#f2b33d"/><circle cx="32" cy="32" r="4.5" fill="#0a3433"/><path d="M40 12c4-6 12-6 16-2-5 0-9 2-12 6z" fill="#6fd3a0"/></svg>
-  <h1>The Falcon team apps</h1>
-  <p>Our helpers for finding invasive plants and animals. Pick the one for your job.</p>
+  <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0a3433" stroke="#eaf6f2" stroke-width="3"/><path d="M8 32c7-11 15-16 24-16s17 5 24 16c-7 11-15 16-24 16S15 43 8 32z" fill="#eaf6f2"/><circle cx="32" cy="32" r="10" fill="#f2b33d"/><circle cx="32" cy="32" r="4.5" fill="#0a3433"/><path d="M40 12c4-6 12-6 16-2-5 0-9 2-12 6z" fill="#6fd3a0"/></svg>
+  <h1>Falcon</h1>
+  <p>We find invasive plants and animals.</p>
 </header>
 <main>
   <div class="apps">
     <a class="app coach" href="teach.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1f6b38"/><path d="M14 26l18-9 18 9-18 9z" fill="#fff"/><path d="M22 31v9c6 4 14 4 20 0v-9" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 26v12" stroke="#f6c445" stroke-width="3"/><circle cx="50" cy="40" r="3" fill="#f6c445"/></svg>
       <span class="job">1 · Teaches</span>
-      <div><h2>Falcon Teach</h2><p>We teach a brain with our own photos, quiz it, and save the best one in the Brain folder.</p></div>
+      <div><h2>Falcon Teach</h2><p>Teach it what to look for.</p></div>
       <span class="open">Open Falcon Teach</span>
     </a>
     <a class="app eye" href="eye.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#000" stroke="#ff7a1a" stroke-width="4"/><path d="M8 32c7-11 15-16 24-16s17 5 24 16c-7 11-15 16-24 16S15 43 8 32z" fill="#f3f1ec"/><circle cx="32" cy="32" r="10" fill="#ff7a1a"/><circle cx="32" cy="32" r="4.5" fill="#000"/></svg>
       <span class="job">2 · Looks</span>
-      <div><h2>Falcon Eye</h2><p>The robot's camera. It takes a photo every few seconds and sends it, with the time and place, to the Photos folder.</p></div>
+      <div><h2>Falcon Eye</h2><p>The robot's camera. It takes photos.</p></div>
       <span class="open">Open Falcon Eye</span>
     </a>
     <a class="app nest" href="hub.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0d47a1"/><circle cx="32" cy="32" r="8" fill="#fff"/><g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M32 24V12M32 40v12M24 32H12M40 32h12"/></g><g fill="#bbdefb"><circle cx="32" cy="11" r="4"/><circle cx="32" cy="53" r="4"/><circle cx="11" cy="32" r="4"/><circle cx="53" cy="32" r="4"/></g></svg>
-      <span class="job">3 · Thinks and shows</span>
-      <div><h2>Falcon Hub</h2><p>Home base. It checks each photo with the newest brain, raises the alarm, and shows a map, photos and counts.</p></div>
+      <span class="job">3 · Finds</span>
+      <div><h2>Falcon Hub</h2><p>Checks the photos and shows what we found.</p></div>
       <span class="open">Open Falcon Hub</span>
     </a>
   </div>
 
-  <section class="flow">
-    <h2>How they work together</h2>
-    <ol>
-      <li><b>Teach.</b> Falcon Teach learns from our photos and saves the brain in the Brain folder in Google Drive.</li>
-      <li><b>Look.</b> Falcon Eye on the robot sends each photo to the Photos folder.</li>
-      <li><b>Think.</b> Falcon Hub checks each photo with the newest brain, writes it in our Google Sheet and raises the alarm.</li>
-      <li><b>Show.</b> Falcon Hub shows what we found. We see what to teach next, and start again.</li>
-    </ol>
-  </section>
-
-  <section class="setup" id="setup">
-    <h2>Team setup</h2>
-    <p class="note" style="margin-top:0">A grown-up does this once on each phone or computer, and all three apps on it use it. The link comes from the Google Sheet helper (see the <a href="guide.html#helper">Team guide</a>).</p>
-    <form id="setForm">
-      <label>Google Sheet helper link <small>Ends in /exec.</small>
-        <input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
-      <label>Passcode <small>A word our team makes up, so only our apps can use the helper. Type the same word on every device.</small>
-        <input type="text" id="code" autocomplete="off"></label>
-      <div class="row"><button class="b go" type="submit">Save and test</button><span id="setNote" role="status" aria-live="polite"></span></div>
-    </form>
-    <div id="hashBox" hidden style="margin-top:16px;max-width:640px">
-      <p class="note" style="margin:0 0 6px">For the grown-up setting up the helper: this is the passcode's hash, a scrambled version that can't be turned back into the word. Paste it between the quotes on the PASSCODE_HASH line of the helper code. The helper keeps only this, never the passcode.</p>
-      <div class="row"><input type="text" id="hash" readonly aria-label="Passcode hash" style="flex:1 1 300px;font-family:monospace;font-size:13px"><button class="b" type="button" id="copyHash">Copy</button><span class="note" id="hashNote"></span></div>
+  <section class="where" id="setup">
+    <h2>Where do photos and brains go?</h2>
+    <div class="choices" role="radiogroup">
+      <label class="choice"><input type="radio" name="mode" value="device"><b>This device only</b><span>Use all three apps on this one computer or phone.</span></label>
+      <label class="choice"><input type="radio" name="mode" value="drive"><b>Google Drive</b><span>Use them on different phones and computers.</span></label>
     </div>
+    <form id="driveForm" hidden>
+      <label>Helper link<input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
+      <label>Passcode<input type="text" id="code" autocomplete="off"></label>
+      <div class="row"><button class="b go" type="submit">Connect</button><span id="setNote" role="status" aria-live="polite"></span></div>
+    </form>
+    <p class="note" id="modeNote" role="status" aria-live="polite" style="margin-bottom:0"></p>
   </section>
-  <footer><a href="guide.html">Team guide: how it all works, and grown-up setup</a></footer>
+  <footer><a href="guide.html">Team guide</a></footer>
 </main>
 <script src="falcon-common.js"></script>
 <script>
 {
-const {$, settings, update} = Falcon;
+const {$, esc, settings, update} = Falcon;
 $('sheetUrl').value = settings.sheetUrl; $('code').value = settings.code;
-// The passcode's hash (SHA-256), for the helper. Worked out here in the browser; the passcode is not sent anywhere for it.
-async function showHash() {
-  const code = settings.code; if (!code || !crypto.subtle) { $('hashBox').hidden = true; return; }
-  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
-  $('hash').value = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-  $('hashBox').hidden = false;
+function show() {
+  const m = Falcon.mode();
+  document.querySelectorAll('input[name=mode]').forEach(r => { r.checked = r.value === m; });
+  $('driveForm').hidden = m !== 'drive';
+  $('modeNote').textContent = m === 'device' ? 'All set. Open the apps in this same browser.' : '';
 }
-$('copyHash').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('hash').value); $('hashNote').textContent = 'Copied.'; }
-  catch (e) { $('hash').select(); $('hashNote').textContent = 'Select it and copy it by hand.'; }
-});
 async function test() {
-  if (!Falcon.teamReady()) { $('setNote').innerHTML = '<span class="note">Not set up on this device yet.</span>'; return; }
-  $('setNote').textContent = 'Testing...';
-  try { const d = await Falcon.ask('hello'); $('setNote').innerHTML = '<span class="ok">Connected to the sheet "' + Falcon.esc(d.sheet) + '".</span>'; }
-  catch (e) { $('setNote').innerHTML = '<span class="bad">' + Falcon.esc(e.message || e) + '</span>'; }
+  if (!Falcon.teamReady()) { $('setNote').textContent = ''; return; }
+  $('setNote').textContent = 'Connecting...';
+  try { const d = await Falcon.ask('hello'); $('setNote').innerHTML = '<span class="ok">Connected to "' + esc(d.sheet) + '".</span>'; }
+  catch (e) { $('setNote').innerHTML = '<span class="bad">' + esc(e.message || e) + '</span>'; }
 }
-$('setForm').addEventListener('submit', e => {
+document.querySelectorAll('input[name=mode]').forEach(r => r.addEventListener('change', () => { update({mode: r.value}); show(); if (r.value === 'drive') test(); }));
+$('driveForm').addEventListener('submit', e => {
   e.preventDefault();
   const url = $('sheetUrl').value.trim();
-  if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { $('setNote').innerHTML = '<span class="bad">That does not look like a Google Apps Script link.</span>'; return; }
-  update({sheetUrl: url, code: $('code').value.trim()});
-  showHash(); test();
+  if (url && !/^https:\/\/script\.google(usercontent)?\.com\//.test(url)) { $('setNote').innerHTML = '<span class="bad">That is not a Google Apps Script link.</span>'; return; }
+  update({mode: 'drive', sheetUrl: url, code: $('code').value.trim()});
+  test();
 });
-showHash();
-if (Falcon.teamReady()) test();
+show();
+if (Falcon.mode() === 'drive') test();
 }
 </script>
 </body>

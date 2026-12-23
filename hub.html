@@ -93,52 +93,42 @@ input[type=number],input[type=email],input[type=url]{font:15px Inter,sans-serif;
   <div class="top">
     <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0d47a1" stroke="#fff" stroke-width="3"/><circle cx="32" cy="32" r="8" fill="#fff"/><g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M32 24V12M32 40v12M24 32H12M40 32h12"/></g><g fill="#bbdefb"><circle cx="32" cy="11" r="4"/><circle cx="32" cy="53" r="4"/><circle cx="11" cy="32" r="4"/><circle cx="53" cy="32" r="4"/></g></svg>
     <h1>Falcon Hub</h1>
-    <p>Home base. It checks every photo from the robot with our newest brain, and shows what we found.</p>
+    <p>Checks the robot's photos and shows what we found.</p>
     <a href="index.html">Home</a>
   </div>
 </header>
 <main>
   <section class="card">
-    <h2>Check the robot's photos</h2>
+    <h2>Check photos</h2>
     <div class="checker">
       <div class="live" id="live"><span id="liveHint">The newest photo shows here.</span></div>
       <div>
         <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
           <button class="b go big" type="button" id="checkBtn">Start checking</button>
-          <span class="pill">Brain: <b id="brainName">not loaded</b></span>
+          <span class="pill">Brain: <b id="brainName">...</b></span>
           <span class="pill">Waiting: <b id="waiting">?</b></span>
-          <span class="pill">Checked here: <b id="checked">0</b></span>
+          <b id="checked" hidden>0</b>
         </div>
         <div class="verdict" id="verdict" role="status" aria-live="polite"></div>
-        <p class="note" id="checkNote" role="status" aria-live="polite">Falcon Hub checks photos only while this page is open and checking. Photos wait in the Drive Photos folder until then.</p>
+        <p class="note" id="checkNote" role="status" aria-live="polite">Keep this page open while the robot runs. <span id="waitWhere"></span></p>
         <details class="set">
-          <summary>Checking settings</summary>
+          <summary>Settings</summary>
           <div class="setgrid">
             <label>Which brain
-              <select id="brainPick"><option value="newest">Newest from the Brain folder</option></select></label>
-            <label>How sure before we believe it (%) <small>Higher means fewer false alarms.</small><input type="number" id="sure" min="30" max="99"></label>
-            <label>Alert email address <small>Must also be in the helper's allowed list.</small><input type="email" id="email" placeholder="name@example.com"></label>
-            <label>Minutes between alert emails <small>So one animal sitting still doesn't send an email every photo.</small><input type="number" id="emailGap" min="5" max="240"></label>
+              <select id="brainPick"><option value="newest">Newest from Falcon Teach</option></select></label>
+            <label id="emailBox">Send alarm emails to<input type="email" id="email" placeholder="name@example.com"></label>
             <label class="check"><input type="checkbox" id="sound"> Alarm sound</label>
-            <label>Teachable Machine link <small>Only if you pick a Teachable Machine brain.</small><input type="url" id="tmUrl" placeholder="https://teachablemachine.withgoogle.com/models/..."></label>
-            <label class="b" style="justify-self:start">Load a brain file<input type="file" id="fileIn" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label>
           </div>
-          <div id="tmTicks" hidden><p class="note">Which Teachable Machine groups are invasive?</p><div id="tmList"></div></div>
-          <div style="margin-top:10px"><button class="b" type="button" id="saveSet">Save settings</button> <span class="note" id="setNote"></span></div>
+          <div style="margin-top:10px"><button class="b" type="button" id="saveSet">Save</button> <span class="note" id="setNote"></span></div>
         </details>
       </div>
     </div>
   </section>
 
   <div class="toolbar" style="margin-top:20px">
-    <label>When
-      <select id="when"><option value="today">Today</option><option value="week">Last 7 days</option><option value="all" selected>All</option></select></label>
     <label>Show
-      <select id="show"><option value="invasive">Invasive only</option><option value="animals" selected>All animals and plants</option><option value="plant">Plants only</option><option value="animal">Animals only</option><option value="all">Every photo, even empty ones</option></select></label>
-    <label>Species
-      <select id="species"><option value="">All species</option></select></label>
-    <label>Camera
-      <select id="camera"><option value="">All cameras</option></select></label>
+      <select id="show"><option value="animals" selected>Everything we found</option><option value="invasive">Invasive only</option></select></label>
+    <div hidden><select id="when"><option value="all" selected>All</option></select><select id="species"><option value="">All species</option></select><select id="camera"><option value="">All cameras</option></select></div>
     <button class="b go" type="button" id="refresh">Refresh</button>
   </div>
   <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -147,7 +137,7 @@ input[type=number],input[type=email],input[type=url]{font:15px Inter,sans-serif;
     <div class="tile"><b id="tPhotos">0</b><span>photos checked</span></div>
     <div class="tile"><b id="tSeen">0</b><span id="tSeenText">animals and plants seen</span></div>
     <div class="tile red"><b id="tBad">0</b><span>invasive sightings</span></div>
-    <div class="tile"><b id="tKinds">0</b><span>different species</span></div>
+    <b id="tKinds" hidden>0</b>
   </div>
 
   <div class="two">
@@ -173,8 +163,8 @@ input[type=number],input[type=email],input[type=url]{font:15px Inter,sans-serif;
 
   <section class="card" style="margin-top:20px">
     <h2>Our brain versions</h2>
-    <p class="note" style="margin-top:0">Every brain the team sent from Falcon Teach to the Brain folder. This is our iterate story.</p>
-    <div class="brains" id="brains"><p class="note">Shows up after Team setup.</p></div>
+    <p class="note" style="margin-top:0">Every brain we sent from Falcon Teach.</p>
+    <div class="brains" id="brains"><p class="note">No brains yet.</p></div>
   </section>
 </main>
 <dialog id="big"><img id="bigImg" alt=""><p id="bigText"></p><button class="b" type="button" id="bigClose">Close</button></dialog>
@@ -199,14 +189,22 @@ const B = FalconBrain;
    CHECK, part 1: the brain.
    ============================================================ */
 let active = null;   // {id, name, ask(pic, src)}
-let tm = null, brainList = [];
-const pick = () => settings.hubPick || 'newest';
+let brainList = [];
+const pick = () => ['ours', 'file'].includes(settings.hubPick) ? 'newest' : settings.hubPick || 'newest';   // older picks that are gone now
 function fillPick() {
   const p = $('brainPick'), keep = pick();
-  p.innerHTML = '<option value="newest">Newest from the Brain folder' + (brainList[0] ? ' (now ' + esc(brainList[0].name) + ')' : '') + '</option>' +
+  p.innerHTML = '<option value="newest">Newest from Falcon Teach' + (brainList[0] ? ' (now ' + esc(brainList[0].name) + ')' : '') + '</option>' +
     brainList.map(b => '<option value="' + esc(b.id) + '">' + esc(b.name) + ', ' + esc(Falcon.when(b.saved)) + '</option>').join('') +
-    '<option value="file">A brain file</option><option value="starter">Starter brain (turtles only)</option><option value="ours">Teachable Machine brain</option>';
+    '<option value="starter">Starter brain (turtles only)</option>';
   p.value = [...p.options].some(o => o.value === keep) ? keep : 'newest';
+  if (!active) $('brainName').textContent = pickedName();
+}
+// The name of the picked brain, shown before it is loaded, so the label always matches the pick.
+function pickedName() {
+  const p = pick();
+  if (p === 'starter') return 'Starter brain';
+  const want = p === 'newest' ? brainList[0] : brainList.find(b => b.id === p) || brainList[0];
+  return want ? want.name : 'none yet (send one from Falcon Teach)';
 }
 async function refreshBrainList() {
   try { brainList = (await Falcon.ask('brains')).brains; } catch (e) { /* keep the old list */ }
@@ -227,23 +225,13 @@ async function brainFromText(text, fallback) {
 async function getBrain() {
   const p = pick();
   if (p === 'starter') { if (!active || active.id !== 'starter') active = {id: 'starter', name: 'Starter brain', ask: (pic, src) => B.askStarter(pic, src)}; }
-  else if (p === 'ours') {
-    if (!active || active.id !== 'ours') {
-      if (!tm) { if (!settings.tmUrl) throw new Error('Add the Teachable Machine link in Checking settings.'); tm = await B.loadTM(settings.tmUrl); update({tmLabels: tm.labels}); drawTMTicks(); }
-      active = {id: 'ours', name: 'Teachable Machine brain', ask: pic => B.askTM(tm, pic, settings.sure, settings.invasive)};
-    }
-  } else if (p === 'file') {
-    if (!active || active.id !== 'file') {
-      const c = await Falcon.boxGet('hubFile'); if (!c) throw new Error('Load a brain file in Checking settings.');
-      const b = await brainFromText(c.text, c.name); if (active && active.head) active.head.dispose(); active = {id: 'file', ...b};
-    }
-  } else {
+  else {
     const want = p === 'newest' ? brainList[0] : brainList.find(b => b.id === p) || brainList[0];
-    if (!want) throw new Error('There is no brain in the Brain folder yet. Send one from Falcon Teach.');
+    if (!want) throw new Error('There is no brain yet. Send one from Falcon Teach, or pick the starter brain in Checking settings.');
     if (!active || active.id !== want.id) {
       let c = await Falcon.boxGet('hubBrain').catch(() => null);
       if (!c || c.id !== want.id) {
-        $('checkNote').textContent = 'Getting ' + want.name + ' from the Brain folder...';
+        $('checkNote').textContent = 'Getting ' + want.name + '...';
         c = {id: want.id, name: want.name, text: (await Falcon.ask('brain', {id: want.id})).text};
         await Falcon.boxPut('hubBrain', c);
       }
@@ -286,7 +274,7 @@ async function checkOne(p) {
   checkedHere++; $('checked').textContent = checkedHere;
   if (kind === 'invasive') {
     $('alarmName').textContent = r.species; $('alarmImg').src = got.photo; $('alarmWhat').textContent = describe(r).toUpperCase();
-    $('alarmText').textContent = conf + '% sure, from ' + (p.camera || 'a camera') + '. ' + (res.emailed === 'yes' ? 'Alert email sent.' : !settings.email ? 'No alert email address in Checking settings.' : 'No new email (limits).');
+    $('alarmText').textContent = conf + '% sure, from ' + (p.camera || 'a camera') + '. ' + (res.emailed === 'yes' ? 'Alert email sent.' : Falcon.onDevice() ? 'No emails when using one device.' : !settings.email ? 'No alarm email address in Settings.' : 'No new email yet (at most one every half hour).');
     $('alarm').hidden = false; beep(); setTimeout(() => { $('alarm').hidden = true; }, 8000);
   }
 }
@@ -306,33 +294,21 @@ async function round() {
   if (checking && +$('waiting').textContent > 0) setTimeout(round, 500);   // more waiting: keep going
 }
 function startChecking() {
-  if (!Falcon.teamReady()) { $('checkNote').innerHTML = 'Do <a href="index.html#setup">Team setup</a> first.'; return; }
+  if (!Falcon.teamReady()) { $('checkNote').innerHTML = 'First add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This device only there.'; return; }
   wakeSound(); checking = true; lastList = 0;
   $('checkBtn').textContent = 'Stop checking'; $('checkBtn').classList.add('stop');
-  $('checkNote').textContent = (!B.starterReady() && pick() !== 'ours' ? 'Waking up the brain (about 17 MB the first time)... ' : '') + 'Looking for photos...';
+  $('checkNote').textContent = (!B.starterReady() ? 'Waking up the brain (about 17 MB the first time)... ' : '') + 'Looking for photos...';
   round(); loop = setInterval(round, 15000);
 }
-function stopChecking() { checking = false; clearInterval(loop); $('checkBtn').textContent = 'Start checking'; $('checkBtn').classList.remove('stop'); $('checkNote').textContent = 'Stopped. New photos wait in the Drive Photos folder.'; }
+function stopChecking() { checking = false; clearInterval(loop); $('checkBtn').textContent = 'Start checking'; $('checkBtn').classList.remove('stop'); $('checkNote').textContent = 'Stopped. New photos wait until you start again.'; }
 
 /* ---------- Checking settings ---------- */
-function fillForm() { ['sure', 'email', 'emailGap', 'tmUrl'].forEach(k => $(k).value = settings[k]); $('sound').checked = settings.sound; fillPick(); drawTMTicks(); }
-function drawTMTicks() {
-  const labels = settings.tmLabels || [];
-  $('tmTicks').hidden = !labels.length || pick() !== 'ours';
-  $('tmList').innerHTML = labels.map((l, i) => '<label class="check"><input type="checkbox" data-g="' + i + '"' + (Falcon.isInvasiveGroup(l) ? ' checked' : '') + '> ' + esc(l) + '</label>').join('');
-}
+function fillForm() { $('email').value = settings.email; $('emailBox').hidden = Falcon.onDevice(); $('sound').checked = settings.sound; fillPick(); }
 $('saveSet').addEventListener('click', () => {
-  const url = $('tmUrl').value.trim(); if (url !== settings.tmUrl) tm = null;
-  update({sure: Math.min(99, Math.max(30, +$('sure').value || 70)), email: $('email').value.trim(), emailGap: Math.min(240, Math.max(5, +$('emailGap').value || 30)), sound: $('sound').checked, tmUrl: url});
+  update({email: $('email').value.trim(), sound: $('sound').checked});
   active = null; fillForm(); $('setNote').textContent = 'Saved.';
 });
-$('brainPick').addEventListener('change', () => { update({hubPick: $('brainPick').value}); active = null; drawTMTicks(); getBrain().then(b => { $('setNote').textContent = 'Using ' + b.name + '.'; }).catch(e => { $('setNote').textContent = e.message || e; }); });
-$('fileIn').addEventListener('change', async e => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try { const text = await f.text(); const b = B.readBrainFile(text); await Falcon.boxPut('hubFile', {name: b.name || f.name, text}); update({hubPick: 'file'}); active = null; fillPick(); const a = await getBrain(); $('setNote').textContent = 'Using ' + a.name + '.'; }
-  catch (err) { $('setNote').textContent = 'Could not load that file: ' + (err.message || err); }
-});
-$('tmList').addEventListener('change', e => { const i = e.target.dataset.g; if (i === undefined) return; const l = settings.tmLabels[i]; update({invasive: {...settings.invasive, [l]: e.target.checked}}); active = null; });
+$('brainPick').addEventListener('change', () => { update({hubPick: $('brainPick').value}); active = null; $('brainName').textContent = pickedName(); getBrain().then(b => { $('setNote').textContent = 'Using ' + b.name + '.'; }).catch(e => { $('setNote').textContent = e.message || e; }); });
 $('checkBtn').addEventListener('click', () => checking ? stopChecking() : startChecking());
 $('alarmOk').addEventListener('click', () => { $('alarm').hidden = true; });
 
@@ -347,11 +323,11 @@ async function fetchSightings(quiet) {
     const d = await Falcon.ask('sightings', {limit: 2000});
     all = d.sightings.map(x => ({...x, kind: kindOf(x), lat: x.lat === '' ? '' : Number(x.lat), lon: x.lon === '' ? '' : Number(x.lon), confidence: Number(x.confidence)}));
     $('status').textContent = 'Google Sheet: ' + (d.total > all.length ? 'newest ' + all.length + ' of ' + d.total : all.length) + ' rows. Updated ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) + '.';
-  } catch (e) { $('status').innerHTML = esc(e.message || e) + (Falcon.teamReady() ? '' : ' <a href="index.html#setup">Team setup</a>'); }
+  } catch (e) { $('status').innerHTML = esc(e.message || e) + (Falcon.teamReady() ? '' : ' <a href="index.html#setup">Home page</a>'); }
   fillChoices(); draw();
 }
 function drawBrains() {
-  if (!brainList.length) { $('brains').innerHTML = '<p class="note">' + (Falcon.teamReady() ? 'No brains yet. Send one from Falcon Teach.' : 'Shows up after Team setup.') + '</p>'; return; }
+  if (!brainList.length) { $('brains').innerHTML = '<p class="note">' + (Falcon.teamReady() ? 'No brains yet. Send one from Falcon Teach.' : 'Connect on the home page first.') + '</p>'; return; }
   const n = brainList.length;
   $('brains').innerHTML = brainList.map((b, i) => '<div><span class="v">v' + (n - i) + '</span><span><b>' + esc(b.name) + '</b>, ' + esc(Falcon.when(b.saved)) +
     '<br><span class="note">Knows: ' + esc(b.labels.join(', ')) + (b.invasive.length ? '. Invasive: ' + esc(b.invasive.join(', ')) : '') + (b.score ? '. Test: ' + esc(b.score) : '') + '</span></span></div>').join('');
@@ -446,6 +422,7 @@ setInterval(() => { if (!document.hidden && !checking) fetchSightings(true); }, 
 
 fillForm();
 fetchSightings();
+if (Falcon.onDevice()) $('waitWhere').textContent = '';
 if (Falcon.teamReady()) { refreshBrainList(); Falcon.ask('incoming', {limit: 1}).then(d => { $('waiting').textContent = d.waiting; }).catch(() => {}); }
 }
 </script>

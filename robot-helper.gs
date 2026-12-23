@@ -16,7 +16,7 @@ const ALLOWED_EMAILS = ['your.email@example.com']; // only these addresses can g
 // Our passcode is a word our team makes up. Every app must send it, or nothing happens.
 // We never write the passcode here, only its hash: a scrambled version that can't be turned back.
 // Make the hash in Team setup on our site's home page, and paste it between the quotes.
-const PASSCODE_HASH = 'paste-the-hash-from-team-setup';
+const PASSCODE_HASH = 'paste-the-hash-from-the-team-guide';
 const MINUTES_BETWEEN_EMAILS = 30;                 // at most one alert email every 30 minutes
 const MAX_EMAILS_PER_DAY = 5;                      // and never more than 5 a day
 const MAX_ROWS_PER_DAY = 3000;                     // a photo every 30 seconds for a whole day is about 2,880

@@ -94,7 +94,7 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   <h2>Why we picked a brain we teach ourselves</h2>
   <div class="cmp">
     <div class="pick"><b>Teaching it in Falcon Teach (our pick)</b><span>Free, runs in our own browser, needs no secret password, and it is our own work. It can learn the difference between an invasive species and a native look-alike if we give it good photos.</span></div>
-    <div><b>Teachable Machine website</b><span>The same idea on Google's website. Falcon Hub can still use a brain made there (Grown-up setup D).</span></div>
+    <div><b>Teachable Machine website</b><span>The same idea on Google's website. Good for trying ideas fast; the team's own brains come from Falcon Teach.</span></div>
     <div><b>Picture-tagging websites</b><span>Services like Google Cloud Vision say "turtle" but usually not which kind. They need a billing account and a secret key.</span></div>
     <div><b>Chatbot AI that looks at photos</b><span>Very good at naming species without training, but it costs money per photo, needs a secret key kept on a server, and the judges would see someone else's brain, not ours.</span></div>
   </div>
@@ -132,7 +132,7 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
     <li>Make a new Google Sheet. Open Extensions, then Apps Script.</li>
     <li>Delete what is there and paste the helper code below. At the top, put the alert address in the allowed list.</li>
     <li>If you already made a Brain folder and a Sightings folder in this account's Drive, paste each one's id on the BRAIN_FOLDER_ID and SIGHTINGS_FOLDER_ID lines. The id is the long code at the end of the folder's web address, after /folders/. Leave them empty and the helper makes the folders itself.</li>
-    <li>Pick a passcode, a word only your team knows. On the site's <a href="index.html#setup">home page</a>, type it in Team setup and press Save and test (the test can't pass until the helper is deployed; that's fine). Copy the hash that appears, and paste it between the quotes on the PASSCODE_HASH line. The helper keeps only this scrambled version, never the passcode, and nothing about it goes on GitHub.</li>
+    <li>Pick a passcode, a word only your team knows. Type it in the <a href="#hashMaker">passcode hash maker</a> below, copy the hash, and paste it between the quotes on the PASSCODE_HASH line. The helper keeps only this scrambled version, never the passcode, and nothing about it goes on GitHub.</li>
     <li>Pick <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks to allow the Sheet, Drive and email. Allow it. This makes the Photos folder inside the Sightings folder (and the Brain and Sightings folders too, if you left their ids empty).</li>
     <li>Press Deploy, New deployment, type Web app. Execute as: Me. Who has access: Anyone. Press Deploy.</li>
     <li>Copy the web app link (it ends in /exec).</li>
@@ -141,32 +141,44 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   <div class="box">
     <ol style="margin:0">
       <li>In Apps Script, copy your current allowed email list somewhere safe.</li>
-      <li>Replace all the code with the helper code below, and put your allowed list back. Then make your passcode's hash in Team setup on the <a href="index.html#setup">home page</a> and paste it on the PASSCODE_HASH line.</li>
+      <li>Replace all the code with the helper code below, and put your allowed list back. Then make your passcode's hash in the <a href="#hashMaker">passcode hash maker</a> below and paste it on the PASSCODE_HASH line.</li>
       <li>Pick <b>setup</b> and press <b>Run</b>, and allow Google Drive when asked. (The new helper keeps photos and brains in Drive.)</li>
       <li>Press Deploy, Manage deployments, the pencil, Version: <b>New version</b>, then Deploy. The /exec link stays the same, so the phones keep working.</li>
     </ol>
   </div>
   <p class="note">The helper ignores anything without the passcode. It sends at most one alert email every 30 minutes and 5 a day, only to the allowed list, takes at most 3,000 photos and writes at most 3,000 rows a day, and saves at most 30 brains a day. Change those numbers at the top of the helper code. It only hands out files from its own two folders. Anyone with the link and the passcode can see the sightings, so keep the passcode secret.</p>
+  <h3 id="hashMaker">Passcode hash maker</h3>
+  <p>The helper keeps only the passcode's hash, a scrambled version that can't be turned back into the word. This is worked out here in the browser, and the passcode isn't sent anywhere.</p>
+  <div class="row"><input type="text" id="passIn" autocomplete="off" aria-label="Passcode" placeholder="Passcode" style="flex:0 1 220px;min-height:42px;padding:6px 10px;border:1px solid #c9d3cf;border-radius:10px;font:inherit"><button class="b" type="button" id="makeHash">Make hash</button></div>
+  <div class="row" id="hashRow" hidden><input type="text" id="hash" readonly aria-label="Passcode hash" style="flex:1 1 300px;min-height:42px;padding:6px 10px;border:1px solid #c9d3cf;border-radius:10px;font:13px monospace"><button class="b" type="button" id="copyHash">Copy</button><span class="note" id="hashNote"></span></div>
   <div class="row"><button class="b" type="button" id="copyCode">Copy helper code</button> <span class="note" id="codeNote"></span></div>
   <pre id="helperCode">Loading the helper code... If it doesn't show, open robot-helper.gs in this folder.</pre>
-  <h3>C. Team setup on each phone and computer</h3>
-  <p>On the <a href="index.html#setup">home page</a>, paste the /exec link and the passcode, and press Save and test. Do this once on the robot's phone, and once on each computer that runs Falcon Teach or Falcon Hub.</p>
-  <h3>D. Optional: a brain made in Teachable Machine</h3>
-  <ol>
-    <li>Open <a href="https://teachablemachine.withgoogle.com/train/image" target="_blank" rel="noopener">Teachable Machine</a> and pick Image project, Standard image model. Make groups, add photos, press Train.</li>
-    <li>Press Export model, choose Upload my model, and copy the shareable link.</li>
-    <li>In Falcon Hub, open Checking settings, paste the link, press Save settings, then pick Teachable Machine brain. Tick the invasive groups.</li>
-  </ol>
-  <h3>E. Run it</h3>
+  <h3>C. Connect each phone and computer</h3>
+  <p>On the <a href="index.html#setup">home page</a>, pick <b>Google Drive</b>, paste the /exec link and the passcode, and press Connect. Do this once on the robot's phone, and once on each computer that runs Falcon Teach or Falcon Hub.</p>
+  <p>No helper yet? Pick <b>This device only</b> instead. Then Falcon Teach, Eye and Hub share everything inside one browser on one computer or phone, with no Google Sheet, no Drive and no alert emails. It is good for practice and for the judges' table.</p>
+  <h3>D. Run it</h3>
   <ol>
     <li><b>Robot:</b> open Falcon Eye in Chrome on the robot's phone, from this website's own address (not a preview), and allow the camera and location. Give the camera a name in Camera settings. Press Start. The screen stays on, so keep the phone charged.</li>
     <li><b>Home base:</b> open Falcon Hub on a laptop or tablet and press Start checking. Keep it open while the robot runs; it checks new photos every 15 seconds. The first time, it downloads the starter brain (about 17 MB).</li>
   </ol>
   <p>Photos and groups you teach in Falcon Teach stay in that browser. Send the brain to the Brain folder, or download a brain file, now and then to keep a copy.</p>
-  <h3>F. Optional: an ESP32 camera (Falcon Eye++)</h3>
+  <h3>E. Optional: an ESP32 camera (Falcon Eye++)</h3>
   <p>Any camera that can send an HTTPS POST can be a Falcon Eye. It sends this text to the /exec link: <code>{"action":"photo","code":"our passcode","camera":"ESP32 pond 1","lat":37.35,"lon":-121.95,"jpeg":"the JPEG as base64"}</code>. Keep the photo under about 250 KB (640 x 480 is plenty). Google answers with a redirect; the photo is already saved by then, so the camera doesn't need to follow it. Falcon Hub checks these photos just like the phone's.</p>
 </main>
 <script>
+document.getElementById('makeHash').addEventListener('click', async () => {
+  const w = document.getElementById('passIn').value.trim(), note = document.getElementById('hashNote');
+  if (!w || !(window.crypto && crypto.subtle)) { document.getElementById('hashRow').hidden = !w; note.textContent = w ? 'This browser cannot make the hash. Try Chrome.' : ''; return; }
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(w));
+  document.getElementById('hash').value = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  document.getElementById('hashRow').hidden = false; note.textContent = '';
+});
+document.getElementById('copyHash').addEventListener('click', async () => {
+  const note = document.getElementById('hashNote');
+  try { await navigator.clipboard.writeText(document.getElementById('hash').value); note.textContent = 'Copied.'; }
+  catch (e) { document.getElementById('hash').select(); note.textContent = 'Select it and copy it by hand.'; }
+});
+
 fetch('robot-helper.gs').then(r => r.ok ? r.text() : Promise.reject()).then(t => { document.getElementById('helperCode').textContent = t; }).catch(() => {});
 document.getElementById('copyCode').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(document.getElementById('helperCode').textContent); document.getElementById('codeNote').textContent = 'Copied.'; }
