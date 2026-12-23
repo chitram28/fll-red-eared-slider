@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Falcon team</title>
+<title>Falcon Patrol</title>
 <meta name="claude:search" content="Home page of the Falcon project, a FIRST LEGO League invasive species spotter made of three apps: Falcon Teach (where kids teach the AI brain), Falcon Eye (the robot's camera) and Falcon Hub (home base that checks photos with the brain and shows sightings on a map). They share photos, brains and sightings through Google Drive and a Google Sheet.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -58,51 +58,60 @@ footer{text-align:center;margin-top:24px}
 .choice b{font:600 18px Lexend,sans-serif}
 .choice span{grid-column:2;color:var(--soft);font-size:15px}
 #driveForm{margin-top:14px}
+.where{margin-top:0;margin-bottom:22px}
+.stepnum{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#14201e;color:#fff;font:700 17px Lexend,sans-serif;margin-right:8px;vertical-align:2px}
+.pick{font-size:24px;margin:0 0 12px}
+.walk{margin:0;padding-left:22px;display:grid;gap:10px}
+.walk li::marker{font:700 16px Lexend,sans-serif}
 
 </style>
 </head>
 <body>
 <header>
   <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0a3433" stroke="#eaf6f2" stroke-width="3"/><path d="M8 32c7-11 15-16 24-16s17 5 24 16c-7 11-15 16-24 16S15 43 8 32z" fill="#eaf6f2"/><circle cx="32" cy="32" r="10" fill="#f2b33d"/><circle cx="32" cy="32" r="4.5" fill="#0a3433"/><path d="M40 12c4-6 12-6 16-2-5 0-9 2-12 6z" fill="#6fd3a0"/></svg>
-  <h1>Falcon</h1>
-  <p>We find invasive plants and animals.</p>
+  <h1>Falcon Patrol</h1>
+  <p>Spot invaders before they spread.</p>
 </header>
 <main>
+  <section class="where" id="setup">
+    <h2><span class="stepnum">1</span> Set up</h2>
+    <div class="choices" role="radiogroup" aria-label="Where photos and brains go">
+      <label class="choice"><input type="radio" name="mode" value="device"><b>This browser</b><span>Light. Nothing to set up. Use all three apps here.</span></label>
+      <label class="choice"><input type="radio" name="mode" value="drive"><b>Google Drive</b><span>Needs a passcode and more setup. Use the apps on different phones and computers.</span></label>
+    </div>
+    <form id="driveForm" hidden>
+      <ol class="walk">
+        <li><label>Paste the helper link a grown-up gives you<input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label></li>
+        <li><label>Type the team passcode<input type="text" id="code" autocomplete="off"></label></li>
+        <li><div class="row" style="margin-top:0"><button class="b go" type="submit">Connect</button><span id="setNote" role="status" aria-live="polite"></span></div></li>
+      </ol>
+      <p class="note" style="margin:6px 0 0">No helper link yet? A grown-up sets it up with the <a href="guide.html#helper">User guide</a>.</p>
+    </form>
+    <p class="note" id="modeNote" role="status" aria-live="polite" style="margin-bottom:0"></p>
+  </section>
+  <h2 class="pick"><span class="stepnum">2</span> Pick your app</h2>
   <div class="apps">
     <a class="app coach" href="teach.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#1f6b38"/><path d="M14 26l18-9 18 9-18 9z" fill="#fff"/><path d="M22 31v9c6 4 14 4 20 0v-9" fill="none" stroke="#fff" stroke-width="3"/><path d="M50 26v12" stroke="#f6c445" stroke-width="3"/><circle cx="50" cy="40" r="3" fill="#f6c445"/></svg>
-      <span class="job">1 · Teaches</span>
+      <span class="job">Teaches</span>
       <div><h2>Falcon Teach</h2><p>Teach it what to look for.</p></div>
       <span class="open">Open Falcon Teach</span>
     </a>
     <a class="app eye" href="eye.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#000" stroke="#ff7a1a" stroke-width="4"/><path d="M8 32c7-11 15-16 24-16s17 5 24 16c-7 11-15 16-24 16S15 43 8 32z" fill="#f3f1ec"/><circle cx="32" cy="32" r="10" fill="#ff7a1a"/><circle cx="32" cy="32" r="4.5" fill="#000"/></svg>
-      <span class="job">2 · Looks</span>
+      <span class="job">Looks</span>
       <div><h2>Falcon Eye</h2><p>The robot's camera. It takes photos.</p></div>
       <span class="open">Open Falcon Eye</span>
     </a>
     <a class="app nest" href="hub.html">
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#0d47a1"/><circle cx="32" cy="32" r="8" fill="#fff"/><g stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M32 24V12M32 40v12M24 32H12M40 32h12"/></g><g fill="#bbdefb"><circle cx="32" cy="11" r="4"/><circle cx="32" cy="53" r="4"/><circle cx="11" cy="32" r="4"/><circle cx="53" cy="32" r="4"/></g></svg>
-      <span class="job">3 · Finds</span>
+      <span class="job">Finds</span>
       <div><h2>Falcon Hub</h2><p>Checks the photos and shows what we found.</p></div>
       <span class="open">Open Falcon Hub</span>
     </a>
   </div>
 
-  <section class="where" id="setup">
-    <h2>Where do photos and brains go?</h2>
-    <div class="choices" role="radiogroup">
-      <label class="choice"><input type="radio" name="mode" value="device"><b>This device only</b><span>Use all three apps on this one computer or phone.</span></label>
-      <label class="choice"><input type="radio" name="mode" value="drive"><b>Google Drive</b><span>Use them on different phones and computers.</span></label>
-    </div>
-    <form id="driveForm" hidden>
-      <label>Helper link<input type="url" id="sheetUrl" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off"></label>
-      <label>Passcode<input type="text" id="code" autocomplete="off"></label>
-      <div class="row"><button class="b go" type="submit">Connect</button><span id="setNote" role="status" aria-live="polite"></span></div>
-    </form>
-    <p class="note" id="modeNote" role="status" aria-live="polite" style="margin-bottom:0"></p>
-  </section>
-  <footer><a href="guide.html">Team guide</a></footer>
+  <footer><a href="guide.html">User guide</a></footer>
 </main>
 <script src="falcon-common.js"></script>
 <script>

@@ -85,7 +85,7 @@ const Falcon = (() => {
     try { r = await fetch(u.toString(), {redirect: 'follow'}); }
     catch (e) { throw new Error('Could not reach the Google Sheet helper. Check the internet, and that the helper is deployed for Anyone.'); }
     let d;
-    try { d = await r.json(); } catch (e) { throw new Error('The helper did not answer. Is it the new helper (version 2)? See the Team guide.'); }
+    try { d = await r.json(); } catch (e) { throw new Error('The helper did not answer. Is it the new helper (version 2)? See the User guide.'); }
     if (!d.ok) throw new Error(d.error === 'wrong code' ? 'The passcode does not match the one in the helper.' : 'Helper says: ' + d.error);
     return d;
   }
@@ -98,7 +98,7 @@ const Falcon = (() => {
     try { r = await fetch(settings.sheetUrl, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body, redirect: 'follow'}); }
     catch (e) { throw new Error('Could not reach the Google Sheet helper. Check the internet.'); }
     let d;
-    try { d = await r.json(); } catch (e) { throw new Error('The helper did not answer. Is it the new helper (version 2)? See the Team guide.'); }
+    try { d = await r.json(); } catch (e) { throw new Error('The helper did not answer. Is it the new helper (version 2)? See the User guide.'); }
     if (!d.ok) throw new Error(d.error === 'wrong code' ? 'The passcode does not match the one in the helper.' : 'Helper says: ' + d.error);
     return d;
   }
@@ -139,7 +139,7 @@ const Falcon = (() => {
     });
   }
 
-  // ---------- "This device only": the helper's jobs, done inside this browser ----------
+  // ---------- "This browser": the helper's jobs, done inside this browser ----------
   // Falcon Teach, Eye and Hub open in the same browser share brains, photos and sightings here.
   // Nothing leaves the device, so there are no alert emails.
   const MAX_WAITING = 300, MAX_KEPT_PHOTOS = 500, MAX_ROWS = 5000;

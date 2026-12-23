@@ -217,7 +217,7 @@ async function queue(photo) {
 }
 async function sendLine() {
   if (sending || !line.length) return;
-  if (!Falcon.teamReady()) { $('eyeNote').innerHTML = 'Photos are waiting on this phone. Add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This device only.'; return; }
+  if (!Falcon.teamReady()) { $('eyeNote').innerHTML = 'Photos are waiting on this phone. Add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This browser.'; return; }
   sending = true;
   try {
     while (line.length) {

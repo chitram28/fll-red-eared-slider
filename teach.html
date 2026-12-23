@@ -214,8 +214,7 @@ function drawGroups() {
       '<div><div class="meter" aria-hidden="true"><i style="width:' + Math.min(100, n / (GOOD_PHOTOS * 2.5) * 100) + '%"></i></div><span class="note">' + word + '</span></div>' +
       '<div class="thumbs">' + g.photos.slice(-24).map((ph, k) => '<button type="button" title="Remove this photo" aria-label="Remove this photo" data-g="' + i + '" data-p="' + (g.photos.length - Math.min(24, g.photos.length) + k) + '"><img alt="" src="' + esc(ph.thumb) + '"></button>').join('') + '</div>' +
       '<div class="row" style="margin-top:0">' +
-        '<label class="b">Take photos<input type="file" accept="image/*" capture="environment" data-add="' + i + '"></label>' +
-        '<label class="b">Add saved photos<input type="file" accept="image/*" multiple data-add="' + i + '"></label>' +
+        '<label class="b">Add photos<input type="file" accept="image/*" multiple data-add="' + i + '"></label>' +
         '<button class="b warn" type="button" data-del="' + i + '">Delete</button>' +
       '</div></div>';
   }).join('');
@@ -272,7 +271,7 @@ async function quiz(e) {
 const defaultName = () => settings.coachBrainName || 'Brain ' + new Date().toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
 async function publish() {
   if (!brain) { $('publishNote').textContent = 'Train the brain first (step 3).'; return; }
-  if (!Falcon.teamReady()) { $('publishNote').innerHTML = 'First add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This device only there.'; return; }
+  if (!Falcon.teamReady()) { $('publishNote').innerHTML = 'First add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This browser there.'; return; }
   const name = ($('brainName').value.trim() || defaultName()).slice(0, 40);
   update({coachBrainName: name});
   $('publishBtn').disabled = true; $('publishNote').textContent = 'Sending ' + name + '...';

@@ -294,7 +294,7 @@ async function round() {
   if (checking && +$('waiting').textContent > 0) setTimeout(round, 500);   // more waiting: keep going
 }
 function startChecking() {
-  if (!Falcon.teamReady()) { $('checkNote').innerHTML = 'First add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This device only there.'; return; }
+  if (!Falcon.teamReady()) { $('checkNote').innerHTML = 'First add the helper link and passcode on the <a href="index.html#setup">home page</a>, or pick This browser there.'; return; }
   wakeSound(); checking = true; lastList = 0;
   $('checkBtn').textContent = 'Stop checking'; $('checkBtn').classList.add('stop');
   $('checkNote').textContent = (!B.starterReady() ? 'Waking up the brain (about 17 MB the first time)... ' : '') + 'Looking for photos...';

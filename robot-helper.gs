@@ -15,8 +15,8 @@
 const ALLOWED_EMAILS = ['your.email@example.com']; // only these addresses can get alert emails
 // Our passcode is a word our team makes up. Every app must send it, or nothing happens.
 // We never write the passcode here, only its hash: a scrambled version that can't be turned back.
-// Make the hash with the passcode hash maker in our site's Team guide, and paste it between the quotes.
-const PASSCODE_HASH = 'paste-the-hash-from-the-team-guide';
+// Make the hash with the passcode hash maker in our site's User guide, and paste it between the quotes.
+const PASSCODE_HASH = 'paste-the-hash-from-the-user-guide';
 const MINUTES_BETWEEN_EMAILS = 30;                 // at most one alert email every 30 minutes
 const MAX_EMAILS_PER_DAY = 5;                      // and never more than 5 a day
 const MAX_ROWS_PER_DAY = 3000;                     // a photo every 30 seconds for a whole day is about 2,880
@@ -135,7 +135,13 @@ function ourFile(id, which) {
   const parents = file.getParents();
   while (parents.hasNext()) {
     const pid = parents.next().getId();
-    for (let i = 0; i < which.length; i++) if (f[which[i]].getId() === pid) return {file: file, folder: which[i], folders: f};
+    for (let i = 0; i < which.length; i++) {
+      if (f[which[i]].getId() !== pid) continue;
+      // Only our own kind of file: photos are JPEGs and brains are JSON. Anything else in these folders, like a Sheet, is left alone.
+      const want = which[i] === 'brains' ? 'application/json' : 'image/jpeg';
+      if (file.getMimeType() !== want) return null;
+      return {file: file, folder: which[i], folders: f};
+    }
   }
   return null;
 }
