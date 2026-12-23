@@ -131,8 +131,6 @@ input[type=number],input[type=email],input[type=url]{font:15px Inter,sans-serif;
   </section>
 
   <div class="toolbar" style="margin-top:20px">
-    <label>From
-      <select id="source"><option value="sheet">Google Sheet (whole team)</option><option value="device">The old app's logbook on this device</option></select></label>
     <label>When
       <select id="when"><option value="today">Today</option><option value="week">Last 7 days</option><option value="all" selected>All</option></select></label>
     <label>Show
@@ -344,18 +342,11 @@ $('alarmOk').addEventListener('click', () => { $('alarm').hidden = true; });
 let all = [], shown = 60;
 const photos = new Map();   // photo id -> picture, so each one is fetched once
 async function fetchSightings(quiet) {
-  const src = $('source').value;
   if (!quiet) $('status').textContent = 'Getting sightings...';
   try {
-    if (src === 'device') {
-      let log = []; try { log = JSON.parse(localStorage.getItem('spotterLog') || '[]'); } catch (e) {}
-      all = log.slice().reverse().map(x => ({...x, kind: kindOf(x), camera: 'Old app'}));
-      $('status').textContent = 'The old app on this device: ' + all.length + ' photos.';
-    } else {
-      const d = await Falcon.ask('sightings', {limit: 2000});
-      all = d.sightings.map(x => ({...x, kind: kindOf(x), lat: x.lat === '' ? '' : Number(x.lat), lon: x.lon === '' ? '' : Number(x.lon), confidence: Number(x.confidence)}));
-      $('status').textContent = 'Google Sheet: ' + (d.total > all.length ? 'newest ' + all.length + ' of ' + d.total : all.length) + ' rows. Updated ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) + '.';
-    }
+    const d = await Falcon.ask('sightings', {limit: 2000});
+    all = d.sightings.map(x => ({...x, kind: kindOf(x), lat: x.lat === '' ? '' : Number(x.lat), lon: x.lon === '' ? '' : Number(x.lon), confidence: Number(x.confidence)}));
+    $('status').textContent = 'Google Sheet: ' + (d.total > all.length ? 'newest ' + all.length + ' of ' + d.total : all.length) + ' rows. Updated ' + new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}) + '.';
   } catch (e) { $('status').innerHTML = esc(e.message || e) + (Falcon.teamReady() ? '' : ' <a href="index.html#setup">Team setup</a>'); }
   fillChoices(); draw();
 }
@@ -441,7 +432,6 @@ async function nextPhoto(list) {
   photoBusy--; nextPhoto(list);
 }
 ['when', 'show', 'species', 'camera'].forEach(id => $(id).addEventListener('change', () => { shown = 60; draw(); }));
-$('source').addEventListener('change', () => { shown = 60; fetchSightings(); });
 $('refresh').addEventListener('click', () => { fetchSightings(); refreshBrainList(); });
 $('more').addEventListener('click', () => { shown += 60; draw(); });
 $('list').addEventListener('click', e => {
@@ -455,7 +445,6 @@ $('bigClose').addEventListener('click', () => $('big').close());
 setInterval(() => { if (!document.hidden && !checking) fetchSightings(true); }, 60000);
 
 fillForm();
-$('source').value = Falcon.teamReady() ? 'sheet' : 'device';
 fetchSightings();
 if (Falcon.teamReady()) { refreshBrainList(); Falcon.ask('incoming', {limit: 1}).then(d => { $('waiting').textContent = d.waiting; }).catch(() => {}); }
 }
