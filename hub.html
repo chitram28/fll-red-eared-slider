@@ -204,7 +204,7 @@ function pickedName() {
   const p = pick();
   if (p === 'starter') return 'Starter brain';
   const want = p === 'newest' ? brainList[0] : brainList.find(b => b.id === p) || brainList[0];
-  return want ? want.name : 'none yet (send one from Falcon Teach)';
+  return want ? want.name : 'Starter brain';
 }
 async function refreshBrainList() {
   try { brainList = (await Falcon.ask('brains')).brains; } catch (e) { /* keep the old list */ }
@@ -224,10 +224,10 @@ async function brainFromText(text, fallback) {
 // Make sure we use the brain that was picked. Brains from Drive are kept in this browser, so a new one is fetched only once.
 async function getBrain() {
   const p = pick();
-  if (p === 'starter') { if (!active || active.id !== 'starter') active = {id: 'starter', name: 'Starter brain', ask: (pic, src) => B.askStarter(pic, src)}; }
+  const want = p === 'starter' ? null : p === 'newest' ? brainList[0] : brainList.find(b => b.id === p) || brainList[0];
+  // No brain from Falcon Teach yet: use the starter brain, so photos still get checked.
+  if (!want) { if (!active || active.id !== 'starter') active = {id: 'starter', name: 'Starter brain', ask: (pic, src) => B.askStarter(pic, src)}; }
   else {
-    const want = p === 'newest' ? brainList[0] : brainList.find(b => b.id === p) || brainList[0];
-    if (!want) throw new Error('There is no brain yet. Send one from Falcon Teach, or pick the starter brain in Checking settings.');
     if (!active || active.id !== want.id) {
       let c = await Falcon.boxGet('hubBrain').catch(() => null);
       if (!c || c.id !== want.id) {
