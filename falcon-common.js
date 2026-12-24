@@ -194,12 +194,11 @@ const Falcon = (() => {
         await boxUpdate('dev:incoming', l => { l = l || []; const i = l.findIndex(x => x.id === d.photo); if (i >= 0) info = l.splice(i, 1)[0]; return l; });
         if (!info) throw new Error('already checked');
         const kind = ['invasive', 'animal', 'none', 'unsure'].includes(d.kind) ? d.kind : 'unsure';
-        const keep = kind === 'invasive' || kind === 'animal';
-        if (!keep) await boxPut('dev:photo:' + d.photo, null);   // empty photos are thrown away
+        const keep = true;   // nothing is deleted, like in Drive (the oldest go only when the browser's store is full)
         let old = [];
         await boxUpdate('dev:sightings', rows => {
           rows = (rows || []).concat([{date: info.date, time: info.time, lat: info.lat, lon: info.lon, species: String(d.species || '').slice(0, 60),
-            confidence: d.confidence, brain: String(d.brain || '').slice(0, 60), emailed: 'no', kind, what: keep ? (d.what === 'plant' ? 'plant' : 'animal') : '', photo: keep ? d.photo : '', camera: info.camera}]);
+            confidence: d.confidence, brain: String(d.brain || '').slice(0, 60), emailed: 'no', kind, what: kind === 'invasive' || kind === 'animal' ? (d.what === 'plant' ? 'plant' : 'animal') : '', photo: keep ? d.photo : '', camera: info.camera}]);
           if (rows.length > MAX_ROWS) rows.splice(0, rows.length - MAX_ROWS);
           const kept = rows.filter(r => r.photo);
           if (kept.length > MAX_KEPT_PHOTOS) kept.slice(0, kept.length - MAX_KEPT_PHOTOS).forEach(r => { old.push(r.photo); r.photo = ''; });

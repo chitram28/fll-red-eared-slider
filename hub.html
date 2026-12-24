@@ -243,7 +243,7 @@ async function getBrain() {
 }
 
 /* ============================================================
-   CHECK, part 2: the photos waiting in the Drive Photos folder.
+   CHECK, part 2: the photos waiting in the Drive Unprocessed Photos folder.
    ============================================================ */
 let checking = false, loop = null, busy = false, checkedHere = 0, lastList = 0, lastEmailAt = 0, sound = null;
 function wakeSound() { try { sound = sound || new AudioContext(); sound.resume(); } catch (e) {} }

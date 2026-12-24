@@ -49,14 +49,14 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
   <p>They talk through our Google Drive, like passing notes through a mailbox:</p>
   <ul>
     <li><b>Brain folder:</b> Falcon Teach puts each new brain here. Falcon Hub uses the newest one.</li>
-    <li><b>Photos folder:</b> Falcon Eye sends every photo here (it sits inside the Sightings folder). Falcon Hub checks them, oldest first. Photos of animals and plants move up into the Sightings folder; empty ones go to the trash.</li>
+    <li><b>Sightings folder:</b> holds three folders. Falcon Eye sends every photo to <b>Unprocessed Photos</b>, and Falcon Hub checks them, oldest first. Photos of invasive species move to <b>Processed Photos - Invasive</b>, and all the others move to <b>Processed Photos - Native</b>. Nothing is deleted.</li>
     <li><b>Google Sheet:</b> Falcon Hub writes one row for each photo it checked: when, where, what, how sure.</li>
   </ul>
   <p>A small program in the Google Sheet, the helper, is the mailbox's lock: it only opens for our passcode, a word our team makes up.</p>
 
   <h3>Why the robot's camera doesn't think</h3>
   <p>Falcon Eye is a "thin" camera: it only takes photos. That means any camera can be a Falcon Eye, even a tiny ESP32 camera board that costs much less than a phone (our Falcon Eye++). The thinking happens once, in Falcon Hub, with the newest brain.</p>
-  <p>The trade-off: photos are only checked while Falcon Hub is open on a laptop or tablet and checking. Until then they wait in the Photos folder, and the alarm and email come when Falcon Hub catches up. And the robot needs internet to send photos: each one is about 50 KB, so a photo every 30 seconds uses about 6 MB an hour. With no signal, photos wait on the phone and go later.</p>
+  <p>The trade-off: photos are only checked while Falcon Hub is open on a laptop or tablet and checking. Until then they wait in the Unprocessed Photos folder, and the alarm and email come when Falcon Hub catches up. And the robot needs internet to send photos: each one is about 50 KB, so a photo every 30 seconds uses about 6 MB an hour. With no signal, photos wait on the phone and go later.</p>
 
   <h2>Inside Falcon Hub</h2>
   <ol>
@@ -133,7 +133,7 @@ button:focus-visible{outline:3px solid #f9a825;outline-offset:2px}
     <li>Delete what is there and paste the helper code below. At the top, put the alert address in the allowed list.</li>
     <li>If you already made a Brain folder and a Sightings folder in this account's Drive, paste each one's id on the BRAIN_FOLDER_ID and SIGHTINGS_FOLDER_ID lines. The id is the long code at the end of the folder's web address, after /folders/. Leave them empty and the helper makes the folders itself.</li>
     <li>Pick a passcode, a word only your team knows. Type it in the <a href="#hashMaker">passcode hash maker</a> below, copy the hash, and paste it between the quotes on the PASSCODE_HASH line. The helper keeps only this scrambled version, never the passcode, and nothing about it goes on GitHub.</li>
-    <li>Pick <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks to allow the Sheet, Drive and email. Allow it. This makes the Photos folder inside the Sightings folder (and the Brain and Sightings folders too, if you left their ids empty).</li>
+    <li>Pick <b>setup</b> in the function list at the top and press <b>Run</b>. Google asks to allow the Sheet, Drive and email. Allow it. This makes the Unprocessed Photos, Processed Photos - Invasive and Processed Photos - Native folders inside the Sightings folder (and the Brain and Sightings folders too, if you left their ids empty).</li>
     <li>Press Deploy, New deployment, type Web app. Execute as: Me. Who has access: Anyone. Press Deploy.</li>
     <li>Copy the web app link (it ends in /exec).</li>
   </ol>

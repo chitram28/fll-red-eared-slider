@@ -3,11 +3,11 @@
 // between our three apps:
 //   Falcon Teach  -> saves each brain we teach into the "Brain" folder in Drive.
 //   Falcon Eye    -> the robot's camera. It only takes photos and sends them here.
-//                    They wait in the "Photos" folder, inside the "Sightings" folder.
+//                    They wait in "Unprocessed Photos", inside the "Sightings" folder.
 //   Falcon Hub    -> picks up the newest brain, checks each waiting photo, and sends
-//                    back what it saw. We write a row in the "Log" tab, keep photos of
-//                    animals and plants in the "Sightings" folder, and email an alert for an
-//                    invasive species.
+//                    back what it saw. We write a row in the "Log" tab, move the photo to
+//                    "Processed Photos - Invasive" or "Processed Photos - Native" (both inside
+//                    "Sightings"; nothing is deleted), and email an alert for an invasive species.
 // Any camera can send photos the same way, like an ESP32 camera board (see the end).
 // Nothing happens without our passcode.
 
@@ -25,15 +25,16 @@ const MAX_BRAINS_PER_DAY = 30;                     // brains saved from Falcon T
 // Our Drive folders. Paste each folder's id between the quotes: it is the long code at the end of the
 // folder's web address (drive.google.com/drive/folders/THE-ID). Leave one empty and the helper makes it for us.
 const BRAIN_FOLDER_ID = '';                        // Falcon Teach saves brains here; Falcon Hub picks the newest
-const SIGHTINGS_FOLDER_ID = '';                    // photos of animals and plants are kept here
-// Photos from the cameras wait in a folder called "Photos", which the helper makes inside the Sightings folder.
+const SIGHTINGS_FOLDER_ID = '';                    // holds the three photo folders below
+// Inside the Sightings folder the helper uses three folders (it makes any that are missing):
+// "Unprocessed Photos" (waiting to be checked), "Processed Photos - Invasive" and "Processed Photos - Native".
 const FOLDER_NAME = 'Falcon Eye team files';       // only made if a folder id above is empty
 
 // Press Run on this one once after pasting. Google asks us to allow the Sheet, Drive and email.
 function setup() {
   logTab();
   const f = folders();
-  Logger.log('Ready. Brain folder: ' + f.brains.getName() + '. Sightings folder: ' + f.photos.getName() + ', with ' + f.incoming.getName() + ' inside.');
+  Logger.log('Ready. Brain folder: ' + f.brains.getName() + '. Sightings folder: ' + f.photos.getName() + ', with ' + f.incoming.getName() + ', ' + f.invasive.getName() + ' and ' + f.native.getName() + ' inside.');
 }
 
 // ---------- Things sent to us (photos, results, brains) ----------
@@ -69,7 +70,7 @@ function doGet(e) {
     if (p.action === 'sightings') return answer(listSightings(Number(p.limit) || 500));
     if (p.action === 'brains') return answer(listBrains());
     if (p.action === 'brain') return answer(readOurFile(p.id, ['brains']));
-    if (p.action === 'photo') return answer(readOurFile(p.id, ['incoming', 'photos']));
+    if (p.action === 'photo') return answer(readOurFile(p.id, ['incoming', 'invasive', 'native', 'photos']));
     return answer({ok: false, error: 'unknown question'});
   } catch (err) {
     return answer({ok: false, error: String(err.message || err).slice(0, 200)});
@@ -101,6 +102,7 @@ function count(memory, key) { return Number(memory.getProperty(key) || 0); }
 function bump(memory, key) { memory.setProperty(key, String(count(memory, key) + 1)); }
 
 // ---------- Our Drive folders ----------
+const INCOMING_NAME = 'Unprocessed Photos', INVASIVE_NAME = 'Processed Photos - Invasive', NATIVE_NAME = 'Processed Photos - Native';
 function folders() {
   const memory = PropertiesService.getScriptProperties();
   const byId = id => { try { const f = DriveApp.getFolderById(id); return f.isTrashed() ? null : f; } catch (e) { return null; } };
@@ -118,12 +120,20 @@ function folders() {
     top = open('topFolder');
     if (!top) { top = DriveApp.createFolder(FOLDER_NAME); memory.setProperty('topFolder', top.getId()); }
   }
-  const sub = (parent, key, name) => { let f = open(key); if (!f) { f = parent.createFolder(name); memory.setProperty(key, f.getId()); } return f; };
+  // Use the folder we made before, or one with this name that the team made, or make it now.
+  const sub = (parent, key, name) => {
+    let f = open(key);
+    if (!f) { const same = parent.getFoldersByName(name); f = same.hasNext() ? same.next() : parent.createFolder(name); memory.setProperty(key, f.getId()); }
+    return f;
+  };
   brains = brains || sub(top, 'brainFolder', 'Brain');
   photos = photos || sub(top, 'sightingsFolder', 'Sightings');
-  // The Photos folder (photos waiting to be checked) lives inside the Sightings folder.
-  const incoming = sub(photos, 'incomingFolder:' + photos.getId(), 'Photos');
-  return {top: top, brains: brains, incoming: incoming, photos: photos};
+  // Inside the Sightings folder: photos waiting to be checked, and kept photos of invasive species.
+  const incoming = sub(photos, 'incomingFolder:' + photos.getId(), INCOMING_NAME);
+  if (incoming.getName() !== INCOMING_NAME) incoming.setName(INCOMING_NAME);   // an older helper called it "Photos"
+  const invasive = sub(photos, 'invasiveFolder:' + photos.getId(), INVASIVE_NAME);
+  const native = sub(photos, 'nativeFolder:' + photos.getId(), NATIVE_NAME);
+  return {top: top, brains: brains, incoming: incoming, photos: photos, invasive: invasive, native: native};
 }
 // Is this file directly inside one of our folders? We never touch anything else in this Drive.
 function ourFile(id, which) {
@@ -183,12 +193,10 @@ function saveResult(d, memory) {
   const kind = ['invasive', 'animal', 'none', 'unsure'].indexOf(d.kind) !== -1 ? d.kind : 'unsure';
   const what = (kind === 'invasive' || kind === 'animal') ? (d.what === 'plant' ? 'plant' : 'animal') : '';
   let photoId = '';
-  if (kind === 'invasive' || kind === 'animal') {
-    found.file.moveTo(found.folders.photos);    // keep photos of animals and plants in Sightings
-    photoId = found.file.getId();
-  } else {
-    found.file.setTrashed(true);                // empty photos go to the Drive trash (gone for good after 30 days)
-  }
+  // Nothing is deleted: invasive photos move to "Processed Photos - Invasive", and all the others
+  // (native animals and plants, and photos with nothing in them) move to "Processed Photos - Native".
+  found.file.moveTo(kind === 'invasive' ? found.folders.invasive : found.folders.native);
+  photoId = found.file.getId();
   return writeRow({date: info.date, time: info.time, lat: info.lat, lon: info.lon, camera: info.camera,
     species: d.species, kind: kind, what: what, confidence: d.confidence, brain: d.brain, email: d.email}, memory, photoId, photoId ? found.file : null);
 }
