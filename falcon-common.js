@@ -198,14 +198,14 @@ const Falcon = (() => {
         let old = [];
         await boxUpdate('dev:sightings', rows => {
           rows = (rows || []).concat([{date: info.date, time: info.time, lat: info.lat, lon: info.lon, species: String(d.species || '').slice(0, 60),
-            confidence: d.confidence, brain: String(d.brain || '').slice(0, 60), emailed: 'no', kind, what: kind === 'invasive' || kind === 'animal' ? (d.what === 'plant' ? 'plant' : 'animal') : '', photo: keep ? d.photo : '', camera: info.camera}]);
+            confidence: d.confidence, brain: String(d.brain || '').slice(0, 60), emailed: 'No', kind, what: kind === 'invasive' || kind === 'animal' ? (d.what === 'plant' ? 'plant' : 'animal') : '', photo: keep ? d.photo : '', camera: info.camera}]);
           if (rows.length > MAX_ROWS) rows.splice(0, rows.length - MAX_ROWS);
           const kept = rows.filter(r => r.photo);
           if (kept.length > MAX_KEPT_PHOTOS) kept.slice(0, kept.length - MAX_KEPT_PHOTOS).forEach(r => { old.push(r.photo); r.photo = ''; });
           return rows;
         });
         for (const id of old) await boxPut('dev:photo:' + id, null);
-        return {ok: true, emailed: 'no', photo: keep ? d.photo : ''};
+        return {ok: true, emailed: 'No', photo: keep ? d.photo : ''};
       }
       throw new Error('unknown letter');
     }

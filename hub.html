@@ -274,7 +274,7 @@ async function checkOne(p) {
   checkedHere++; $('checked').textContent = checkedHere;
   if (kind === 'invasive') {
     $('alarmName').textContent = r.species; $('alarmImg').src = got.photo; $('alarmWhat').textContent = describe(r).toUpperCase();
-    $('alarmText').textContent = conf + '% sure, from ' + (p.camera || 'a camera') + '. ' + (res.emailed === 'yes' ? 'Alert email sent.' : Falcon.onDevice() ? 'No emails when using one device.' : !settings.email ? 'No alarm email address in Settings.' : 'No new email yet (at most one every half hour).');
+    $('alarmText').textContent = conf + '% sure, from ' + (p.camera || 'a camera') + '. ' + (/^yes$/i.test(res.emailed) ? 'Alert email sent.' : Falcon.onDevice() ? 'No emails when using one device.' : !settings.email ? 'No alarm email address in Settings.' : 'No new email yet (at most one every half hour).');
     $('alarm').hidden = false; beep(); setTimeout(() => { $('alarm').hidden = true; }, 8000);
   }
 }
@@ -388,7 +388,7 @@ function drawList(rows) {
     const pic = local ? '<img alt="' + esc(x.species) + '" src="' + esc(local) + '" data-i="' + i + '">' :
       x.photo ? (photos.has(x.photo) ? '<img alt="' + esc(x.species) + '" src="' + esc(photos.get(x.photo)) + '" data-i="' + i + '">' : '<span data-photo="' + esc(x.photo) + '" data-i="' + i + '">Loading photo...</span>') : '<span>No photo</span>';
     const tag = describe(x);
-    return '<article class="sight ' + x.kind + '"><div class="pic">' + pic + '</div><div class="txt"><span class="tag k">' + tag + '</span>' + (x.emailed === 'yes' ? '<span class="tag">Emailed</span>' : '') +
+    return '<article class="sight ' + x.kind + '"><div class="pic">' + pic + '</div><div class="txt"><span class="tag k">' + tag + '</span>' + (/^yes$/i.test(x.emailed) ? '<span class="tag">Emailed</span>' : '') +
       '<b>' + esc(x.species) + '</b>' + esc(x.date + ' ' + x.time) + (x.camera ? ' · ' + esc(x.camera) : '') + '<br>' + esc(x.confidence) + '% sure · ' + place + '</div></article>';
   }).join('');
   photoLine = [...$('list').querySelectorAll('[data-photo]')];

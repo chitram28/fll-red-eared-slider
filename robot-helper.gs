@@ -228,7 +228,7 @@ function writeRow(r, memory, photoId, photoFile) {
   const name = String(r.species || 'invasive species').slice(0, 60);
 
   // Invasive species? Send the alert email, but only if the limits allow it.
-  let emailed = 'no';
+  let emailed = 'No';
   const emailsToday = count(memory, 'emailsToday');
   const waitedLongEnough = Date.now() - count(memory, 'lastEmail') >= MINUTES_BETWEEN_EMAILS * 60000;
   if (r.kind === 'invasive' && r.email && ALLOWED_EMAILS.indexOf(r.email) !== -1 && waitedLongEnough && emailsToday < MAX_EMAILS_PER_DAY) {
@@ -245,7 +245,7 @@ function writeRow(r, memory, photoId, photoFile) {
     else if (typeof r.photo === 'string' && r.photo) options.attachments = [Utilities.newBlob(Utilities.base64Decode(r.photo), 'image/jpeg', 'sighting.jpg')];
     MailApp.sendEmail(r.email, name + ' spotted!', body, options);
     memory.setProperties({emailsToday: String(emailsToday + 1), lastEmail: String(Date.now())});
-    emailed = 'yes';
+    emailed = 'Yes';
   }
   logTab().appendRow([r.date, r.time, r.lat, r.lon, name, r.confidence, String(r.brain || '').slice(0, 60), map, emailed, r.kind, photoId, r.camera, r.what || '']);
   return {ok: true, emailed: emailed, photo: photoId};

@@ -179,7 +179,7 @@ document.getElementById('copyHash').addEventListener('click', async () => {
   catch (e) { document.getElementById('hash').select(); note.textContent = 'Select it and copy it by hand.'; }
 });
 
-fetch('robot-helper.gs').then(r => r.ok ? r.text() : Promise.reject()).then(t => { document.getElementById('helperCode').textContent = t; }).catch(() => {});
+fetch('robot-helper.gs?v=' + Date.now(), {cache: 'no-store'}).then(r => r.ok ? r.text() : Promise.reject()).then(t => { document.getElementById('helperCode').textContent = t; }).catch(() => {});
 document.getElementById('copyCode').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(document.getElementById('helperCode').textContent); document.getElementById('codeNote').textContent = 'Copied.'; }
   catch (e) { document.getElementById('codeNote').textContent = 'Select the code and copy it by hand.'; }
